@@ -1,0 +1,29 @@
+{
+  "rack_id": "RACK_01",
+  "compartments": [
+    {
+      "shelf_id": "SHELF_R1_C1",
+      "x_min": 49,
+      "y_min": 45,
+      "x_max": 108,
+      "y_max": 109,
+      "dwell_threshold_seconds": 1.2
+    },
+    {
+      "shelf_id": "SHELF_R1_C2",
+      "x_min": 180,
+      "y_min": 67,
+      "x_max": 409,
+      "y_max": 232,
+      "dwell_threshold_seconds": 1.2
+    },
+    {
+      "shelf_id": "SHELF_R1_C3",
+      "x_min": 47,
+      "y_min": 128,
+      "x_max": 140,
+      "y_max": 241,
+      "dwell_threshold_seconds": 1.2
+    }
+  ]
+}
