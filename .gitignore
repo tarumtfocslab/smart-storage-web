@@ -47,3 +47,9 @@ ENV/
 # OS Metadata
 .DS_Store
 Thumbs.db
+
+# Vision component (vision/ has its own .gitignore for .env, .runtime/, venvs, node_modules).
+# vision/models/yolo11n-pose.onnx (Ultralytics, AGPL-3.0) is tracked: deploy/provision_models.py needs it.
+# The backend desktop-pipeline copies stay local-only.
+/vision/VisionValidation_Module/backend/models/*.onnx
+/vision/VisionValidation_Module/backend/models/*.pt

@@ -1,0 +1,43 @@
+{
+  "version": 1,
+  "Front": {
+    "source": "https://teachablemachine.withgoogle.com/models/0cQO4TjOm/",
+    "model": {
+      "path": "Front/model.json",
+      "sha256": "a42f1c00184641d5ae83d4bb4ead4c324318405ecfd374f4551b5d0a3f2958a8"
+    },
+    "metadata": {
+      "path": "Front/metadata.json",
+      "sha256": "8f421b09b353853985fd256a208e19f594c551d7f58e8cf5bc9c9eacf8999b95"
+    },
+    "weights": [
+      {
+        "name": "./model.weights.bin",
+        "path": "Front/model.weights.bin",
+        "sha256": "ed713ce256f9b112a053acd601b60b46d6a1ba4dedb0e0502c2b85424195e12f"
+      }
+    ]
+  },
+  "Back": {
+    "source": "https://teachablemachine.withgoogle.com/models/40mk-G4Oq/",
+    "model": {
+      "path": "Back/model.json",
+      "sha256": "68570c222992437531c8426958bb765b804fe169d7f7388bd35e4ff9bf8f4644"
+    },
+    "metadata": {
+      "path": "Back/metadata.json",
+      "sha256": "c58d8284512fc951791afff7872dab62fd8b39c91a61ff9b17316119e68df915"
+    },
+    "weights": [
+      {
+        "name": "./model.weights.bin",
+        "path": "Back/model.weights.bin",
+        "sha256": "666ac347c8d3934839a7af609c52b95f2e3a9f4cbe0d4e67685bcfe0f8ee7dff"
+      }
+    ]
+  },
+  "pose": {
+    "path": "yolo11n-pose.onnx",
+    "sha256": "5b1a215d13e916f73b1f963d174e55d3321cf45e482b967b9946eb04324f1d7d"
+  }
+}

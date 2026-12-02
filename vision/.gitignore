@@ -1,0 +1,45 @@
+
+# Local state: preserve installed models, calibration and configuration on this host.
+.runtime/
+node_modules/
+venv/
+.venv/
+__pycache__/
+*.py[cod]
+.pytest_cache/
+.mypy_cache/
+.ruff_cache/
+coverage/
+.coverage
+htmlcov/
+
+# Secrets and local configuration; sanitised templates remain shareable.
+.env
+.env.*
+!.env.example
+*.local
+*.pem
+*.key
+*.p12
+*.pfx
+.claude/settings.local.json
+
+# Backups, captures, logs and machine/editor output.
+/backup/
+/backups/
+/captures/
+/recordings/
+*.log
+*.jsonl
+*.swp
+*.swo
+*~
+.DS_Store
+Thumbs.db
+.idea/
+/.vscode/*
+!/.vscode/settings.json
+.pio/
+.impeccable/
+
+# Markdown, regression tests, fixtures, models and templates are intentionally tracked.

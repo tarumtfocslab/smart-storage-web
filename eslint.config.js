@@ -5,7 +5,8 @@ import reactRefresh from 'eslint-plugin-react-refresh'
 import { defineConfig, globalIgnores } from 'eslint/config'
 
 export default defineConfig([
-  globalIgnores(['dist']),
+  // vision/ is a separate Python/Node component with its own tests; not part of the React app.
+  globalIgnores(['dist', 'vision/**']),
   {
     files: ['**/*.{js,jsx}'],
     extends: [

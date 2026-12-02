@@ -1,0 +1,23 @@
+# Installed-host snapshot: Windows x64, CPython 3.14.8; fresh-install acceptance pending.
+# Use with -r requirements.txt -c constraints-runtime.txt; not a cross-platform lock.
+certifi==2026.7.22
+charset-normalizer==3.5.2
+flatbuffers==25.12.19
+idna==3.20
+imageio==2.38.1
+lazy-loader==0.6
+networkx==3.7
+numpy==2.5.4
+onnxruntime==1.31.1
+opencv-python==5.0.0.93
+packaging==26.3
+paho-mqtt==2.1.0
+pillow==13.0.0
+protobuf==7.36.2
+python-dotenv==1.2.4
+pyyaml==6.0.3
+requests==2.34.2
+scikit-image==0.26.0
+scipy==1.18.1
+tifffile==2026.10.15
+urllib3==2.8.0

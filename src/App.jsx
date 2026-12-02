@@ -1,13 +1,15 @@
-import React, { useMemo, useState, useCallback } from 'react';
+import { useMemo, useState, useCallback } from 'react';
 import { motion, AnimatePresence } from 'motion/react';
 import Select from 'react-select';
 import Swal from 'sweetalert2';
 import {
   LayoutDashboard, Warehouse, Layers, Package, Activity, ShieldCheck,
   ShieldAlert, Plus, RefreshCw, Tag, X, Search, Wifi, Lock, Unlock,
-  CheckCircle2, XCircle, MapPin, Box, Pencil
+  CheckCircle2, XCircle, MapPin, Box, Pencil, Camera
 } from 'lucide-react';
 import { useSmartStorageData } from './hooks/useSmartStorageData';
+import { useVisionBridgeStatus } from './hooks/useVisionBridge';
+import { VisionFrame, VisionSidebarPanel } from './components/VisionFrame';
 
 const Toast = Swal.mixin({
   toast: true,
@@ -37,6 +39,18 @@ export default function App() {
   }, []);
 
   const store = useSmartStorageData(handleNewPendingDevice);
+
+  // System switch: RFID hub (this app) or the separate Vision Validation dashboard.
+  // Both stay mounted once opened, so switching never reloads either one.
+  const [system, setSystem] = useState('rfid'); // 'rfid' | 'vision'
+  const [visionOpened, setVisionOpened] = useState(false);
+  const [visionPage, setVisionPage] = useState('dashboard'); // 'dashboard' | 'cctv'
+  const vision = useVisionBridgeStatus(system === 'vision');
+  const switchSystem = (next) => {
+    setSystem(next);
+    if (next === 'vision') setVisionOpened(true);
+  };
+
   const [tab, setTab] = useState('dashboard');
   const [search, setSearch] = useState('');
   const [assetFilter, setAssetFilter] = useState('all'); // 'all' | 'present' | 'not_present' | 'unassigned'
@@ -378,6 +392,19 @@ export default function App() {
           </div>
         </div>
 
+        <div className="system-switch" role="group" aria-label="Switch dashboard">
+          <button className={system === 'rfid' ? 'active' : ''} aria-pressed={system === 'rfid'} onClick={() => switchSystem('rfid')}>
+            <Tag size={15} /> RFID Hub
+          </button>
+          <button className={system === 'vision' ? 'active' : ''} aria-pressed={system === 'vision'} onClick={() => switchSystem('vision')}>
+            <Camera size={15} /> Vision
+          </button>
+        </div>
+
+        {system === 'vision' ? (
+          <VisionSidebarPanel status={vision.status} onRetry={vision.retry} page={visionPage} onSelectPage={setVisionPage} />
+        ) : (
+        <>
         <div className="nav-label">CORE WORKSPACES</div>
         {navItems.map((item) => {
           const Icon = item.icon;
@@ -401,10 +428,19 @@ export default function App() {
           <div className="d-flex justify-content-between small mb-1"><span className="text-muted">Not Present</span><strong className={notPresentAssignedCount > 0 ? 'text-danger' : ''}>{notPresentAssignedCount}</strong></div>
           <div className="d-flex justify-content-between small"><span className="text-muted">Authorized PDAs</span><strong>{pdaFleet.filter((d) => d.is_valid).length} / {pdaFleet.length}</strong></div>
         </div>
+        </>
+        )}
       </aside>
 
+      {/* Vision Validation dashboard (separate system, served by the local vision bridge) */}
+      {visionOpened && (
+        <div className="vision-wrap" hidden={system !== 'vision'}>
+          <VisionFrame status={vision.status} everOnline={vision.everOnline} onRetry={vision.retry} page={visionPage} />
+        </div>
+      )}
+
       {/* Main Content */}
-      <div className="main-wrap">
+      <div className="main-wrap" hidden={system !== 'rfid'}>
         <header className="topbar">
           <div className="d-flex align-items-center gap-2">
             <span className={`pulse-dot ${store.realtimeConnected ? '' : 'danger'}`} />
