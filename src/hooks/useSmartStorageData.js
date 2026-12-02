@@ -1,0 +1,140 @@
+import { useEffect, useState, useCallback } from 'react';
+import { supabase } from '../supabaseClient';
+
+export function useSmartStorageData(onNewPendingDevice) {
+  const [data, setData] = useState({
+    locations: [],
+    items: [],
+    tags: [],
+    productLocations: [],
+    transactions: [],
+    visionLogs: [],
+    discrepancies: [],
+    edgeDevices: [],
+    deviceStatus: [],
+    deviceValidity: [],
+  });
+  const [loading, setLoading] = useState(true);
+  const [realtimeConnected, setRealtimeConnected] = useState(false);
+
+  const refreshAll = useCallback(async () => {
+    try {
+      const [
+        locRes, itemRes, tagRes, plRes, txRes, visRes, discRes, edgeRes, dsRes, dvRes
+      ] = await Promise.all([
+        supabase.from('storage_location').select('*').order('location_id'),
+        supabase.from('item').select('*').order('item_id'),
+        supabase.from('rfid_tag').select('*').order('tag_id'),
+        supabase.from('product_location').select('*'),
+        supabase.from('inventory_transaction').select('*').order('timestamp', { ascending: false }).limit(100),
+        supabase.from('vision_event_log').select('*').order('timestamp', { ascending: false }).limit(50),
+        supabase.from('discrepancy_report').select('*').order('anomaly_id', { ascending: false }).limit(50),
+        supabase.from('edge_device').select('*').order('device_id'),
+        supabase.from('device_status').select('*').order('last_seen', { ascending: false }),
+        supabase.from('device_validity').select('*'),
+      ]);
+
+      setData({
+        locations: locRes.data || [],
+        items: itemRes.data || [],
+        tags: tagRes.data || [],
+        productLocations: plRes.data || [],
+        transactions: txRes.data || [],
+        visionLogs: visRes.data || [],
+        discrepancies: discRes.data || [],
+        edgeDevices: edgeRes.data || [],
+        deviceStatus: dsRes.data || [],
+        deviceValidity: dvRes.data || [],
+      });
+    } catch (err) {
+      console.error('Failed to load dashboard data:', err);
+    } finally {
+      setLoading(false);
+    }
+  }, []);
+
+  useEffect(() => {
+    refreshAll();
+
+    const channel = supabase
+      .channel('smart-storage-hub-v2')
+      .on('postgres_changes', { event: '*', schema: 'public', table: 'rfid_tag' }, refreshAll)
+      .on('postgres_changes', { event: '*', schema: 'public', table: 'product_location' }, refreshAll)
+      .on('postgres_changes', { event: '*', schema: 'public', table: 'inventory_transaction' }, refreshAll)
+      .on('postgres_changes', { event: '*', schema: 'public', table: 'vision_event_log' }, refreshAll)
+      .on('postgres_changes', { event: '*', schema: 'public', table: 'discrepancy_report' }, refreshAll)
+      .on('postgres_changes', { event: '*', schema: 'public', table: 'device_status' }, refreshAll)
+      .on('postgres_changes', { event: 'INSERT', schema: 'public', table: 'device_validity' }, (payload) => {
+        if (payload.new && payload.new.is_valid === false && onNewPendingDevice) {
+          onNewPendingDevice(payload.new.hardware_id);
+        }
+        refreshAll();
+      })
+      .on('postgres_changes', { event: 'UPDATE', schema: 'public', table: 'device_validity' }, refreshAll)
+      .subscribe((status) => setRealtimeConnected(status === 'SUBSCRIBED'));
+
+    return () => { supabase.removeChannel(channel); };
+  }, [refreshAll, onNewPendingDevice]);
+
+  // --- Mutations ---
+  const addLocation = async (payload) => {
+    const { error } = await supabase.from('storage_location').insert([payload]);
+    if (!error) await refreshAll();
+    return { error };
+  };
+
+  const addItem = async (payload) => {
+    const { error } = await supabase.from('item').insert([payload]);
+    if (!error) await refreshAll();
+    return { error };
+  };
+
+  const bindRfidTag = async ({ tag_id, item_id, location_id, box_label }) => {
+    const { error } = await supabase
+      .from('rfid_tag')
+      .upsert(
+        [{
+          tag_id,
+          item_id: item_id || null,
+          location_id: location_id || null,
+          box_label: box_label?.trim() || null,
+        }],
+        { onConflict: 'tag_id' }
+      );
+    if (!error) await refreshAll();
+    return { error };
+  };
+
+  const setDeviceValidity = async (hardware_id, is_valid, user_id) => {
+    const updatePayload = { is_valid, updated_at: new Date().toISOString() };
+    if (user_id !== undefined) updatePayload.user_id = user_id;
+
+    const { error } = await supabase
+      .from('device_validity')
+      .update(updatePayload)
+      .eq('hardware_id', hardware_id);
+    if (!error) await refreshAll();
+    return { error };
+  };
+
+  const resolveDiscrepancy = async (anomaly_id) => {
+    const { error } = await supabase
+      .from('discrepancy_report')
+      .update({ resolved_status: true })
+      .eq('anomaly_id', anomaly_id);
+    if (!error) await refreshAll();
+    return { error };
+  };
+
+  return {
+    ...data,
+    loading,
+    realtimeConnected,
+    refreshAll,
+    addLocation,
+    addItem,
+    bindRfidTag,
+    setDeviceValidity,
+    resolveDiscrepancy,
+  };
+}
