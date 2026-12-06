@@ -1,4 +1,4 @@
-import { useMemo, useState, useCallback } from 'react';
+import { useMemo, useState, useCallback, useEffect } from 'react';
 import { motion, AnimatePresence } from 'motion/react';
 import Select from 'react-select';
 import Swal from 'sweetalert2';
@@ -8,8 +8,10 @@ import {
   CheckCircle2, XCircle, MapPin, Box, Pencil, Camera
 } from 'lucide-react';
 import { useSmartStorageData } from './hooks/useSmartStorageData';
-import { useVisionBridgeStatus } from './hooks/useVisionBridge';
+import { useVisionBridgeStatus, useRfidVerification } from './hooks/useVisionBridge';
 import { VisionFrame, VisionSidebarPanel } from './components/VisionFrame';
+import { RfidVerificationPanel } from './components/RfidVerificationPanel';
+import { quantityNotificationOptions } from './utils/quantityNotification';
 
 const Toast = Swal.mixin({
   toast: true,
@@ -39,6 +41,9 @@ export default function App() {
   }, []);
 
   const store = useSmartStorageData(handleNewPendingDevice);
+  useEffect(() => {
+    if (store.loadError) Swal.fire({ icon: 'error', title: 'RFID data could not be loaded', text: store.loadError });
+  }, [store.loadError]);
 
   // System switch: RFID hub (this app) or the separate Vision Validation dashboard.
   // Both stay mounted once opened, so switching never reloads either one.
@@ -46,6 +51,18 @@ export default function App() {
   const [visionOpened, setVisionOpened] = useState(false);
   const [visionPage, setVisionPage] = useState('dashboard'); // 'dashboard' | 'cctv'
   const vision = useVisionBridgeStatus(system === 'vision');
+  // App-level polling makes quantity notifications available on every RFID Hub tab.
+  const handleVerificationAlert = useCallback((result) => {
+    const options = quantityNotificationOptions(result);
+    if (options) {
+      Swal.fire(options);
+      return;
+    }
+    if (['POSSIBLE_FALSE_POSITIVE', 'POSSIBLE_FALSE_NEGATIVE'].includes(result.status)) {
+      Swal.fire({ icon: 'error', title: `Compartment ${result.location_id}`, text: result.message });
+    }
+  }, []);
+  const verification = useRfidVerification(system === 'rfid', handleVerificationAlert);
   const switchSystem = (next) => {
     setSystem(next);
     if (next === 'vision') setVisionOpened(true);
@@ -969,6 +986,10 @@ export default function App() {
                   <X size={18} />
                 </button>
               </div>
+
+              {inspectedRack.location_type === 'compartment' && (
+                <RfidVerificationPanel verification={verification} locationId={inspectedRack.location_id} />
+              )}
 
               {groupAssetsByBox(getSubtreeAssets(inspectedRack.location_id)).map(([boxName, assets]) => {
                 const presentInBox = assets.filter((a) => a.isPresent).length;

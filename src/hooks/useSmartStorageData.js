@@ -16,6 +16,7 @@ export function useSmartStorageData(onNewPendingDevice) {
   });
   const [loading, setLoading] = useState(true);
   const [realtimeConnected, setRealtimeConnected] = useState(false);
+  const [loadError, setLoadError] = useState(null); // failed reads are reported, never shown as an empty store
 
   const refreshAll = useCallback(async () => {
     try {
@@ -34,6 +35,13 @@ export function useSmartStorageData(onNewPendingDevice) {
         supabase.from('device_validity').select('*'),
       ]);
 
+      const tables = ['storage_location', 'item', 'rfid_tag', 'product_location', 'inventory_transaction',
+        'vision_event_log', 'discrepancy_report', 'edge_device', 'device_status', 'device_validity'];
+      const failed = [locRes, itemRes, tagRes, plRes, txRes, visRes, discRes, edgeRes, dsRes, dvRes]
+        .map((res, i) => (res.error ? `${tables[i]}: ${res.error.message || res.status}` : null)).filter(Boolean);
+      if (failed.length) console.error('Supabase reads failed:', failed);
+      setLoadError(failed.length ? failed.join('; ') : null);
+
       setData({
         locations: locRes.data || [],
         items: itemRes.data || [],
@@ -48,12 +56,15 @@ export function useSmartStorageData(onNewPendingDevice) {
       });
     } catch (err) {
       console.error('Failed to load dashboard data:', err);
+      setLoadError(err?.message || 'Supabase unreachable');
     } finally {
       setLoading(false);
     }
   }, []);
 
   useEffect(() => {
+    // refreshAll is async: every setState in it runs after `await Promise.all(...)`, never synchronously here.
+    // eslint-disable-next-line react-hooks/set-state-in-effect
     refreshAll();
 
     const channel = supabase
@@ -129,6 +140,7 @@ export function useSmartStorageData(onNewPendingDevice) {
   return {
     ...data,
     loading,
+    loadError,
     realtimeConnected,
     refreshAll,
     addLocation,

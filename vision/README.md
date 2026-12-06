@@ -38,11 +38,15 @@ another platform/version needs installation validation before declaring it suppo
 The Node lockfile pins the worker dependency tree. Optional desktop and soak tools
 are described in [maintenance](docs/MAINTENANCE.md).
 
-Edit `.env` locally. Set the Supabase URL/key and MQTT address. Configure the
-dashboard's public Supabase project settings in `index.html` and copy it byte for
-byte to `VisionValidation_Module/camera_manager.html`; this static dashboard does
-not consume Vercel environment variables or `.env` at build time. Never place a
-service-role key in HTML. Database grants/auth provisioning require separate review;
+Edit `.env` locally. Set the Supabase URL/key and MQTT address. Bridge-served
+dashboard pages obtain their public Supabase settings from `/public-config`, using
+the same project URL as the bridge. Use a public publishable/anon `SUPABASE_KEY`,
+or set `SUPABASE_PUBLISHABLE_KEY` separately if the backend uses a server secret.
+The endpoint rejects secret/service-role keys. Restart the bridge and reload the
+page after changing settings. Standalone static hosting still uses the public
+settings in `index.html` (mirrored byte for byte to
+`VisionValidation_Module/camera_manager.html`) and does not consume `.env` at build
+time. Never place a service-role key in HTML. Database grants/auth provisioning require separate review;
 the checked-in reset schema alone does not establish working dashboard access.
 
 The model bootstrap refuses to overwrite an existing installation. Use
@@ -70,21 +74,22 @@ to operate; genuine field evidence is required to change the acceptance label.
 
 ## Development and integration
 
-- [AGENTS.md](AGENTS.md): safety constraints and contribution rules.
 - [SYSTEM_DOCUMENTATION.md](SYSTEM_DOCUMENTATION.md): component/data ownership map.
-- [Integration](docs/INTEGRATION.md): HTTP, MQTT and future RFID boundaries.
-- [Testing](docs/TESTING.md): isolated checks, skips and physical acceptance.
+- [Integration](docs/INTEGRATION.md): HTTP and MQTT interfaces, and the read-only RFID Use Case 8 check.
 - [Maintenance](docs/MAINTENANCE.md): models, calibration, launchers and recovery.
-- [Transfer manifest](docs/TRANSFER_MANIFEST.md): security/licensing obligations and known results carried into this repository.
 
-Fresh installation, model recovery and mock startup passed. Known regression
-results remain **395/398 Python tests passed** (two failures, one error) and
-**34/35 Node groups passed**, including five of six SQL groups. See TESTING.md for
-the Windows virtualenv process and staged-schema access-contract findings. They
-are documented integration limitations; tests and business logic are unchanged.
+Regression tests, fixtures and release-audit utilities stay in the maintainers'
+development checkout and are not part of the release package.
 
-Do not run `supabase_schema.sql` against data to preserve: it is a full reset.
-Historical migrations are individually reviewed inputs, not a bootstrap sequence.
+Do not run `supabase_schema.sql` against data you want to keep. It is a full reset: it drops and
+rebuilds the vision tables (`compartments`, `esp32_cameras`, `cctv_cameras`) and the legacy inventory
+tables. The database migrations, including those that register the CCTV cameras and allow public
+camera reads, are not part of this release. They stay in the maintainers' checkout, pending review;
+ask the maintainers before setting up a new database. The RFID dashboard's tables share the same
+Supabase project, and this schema never drops them.
 The separate `EdgeHardwareRelay` repository is needed for firmware maintenance,
-not for importing or running this repository's bridge. No repository-wide license
-or model redistribution permission has been established; resolve these before reuse.
+not for importing or running this repository's bridge.
+
+Licensing: the project licence is pending owner approval. Ultralytics YOLO11n-Pose (AGPL-3.0)
+attribution and its pending clearance are in the licensing section of the root [README](../README.md).
+Other third-party licences are listed in [THIRD_PARTY_NOTICES.md](../THIRD_PARTY_NOTICES.md).

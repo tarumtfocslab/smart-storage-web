@@ -214,6 +214,73 @@
     .cctv-step-primary .cctv-step-num {background:var(--primary);border-color:var(--primary);color:#04111f;}
     .cctv-tools .btn-primary-solid {align-self:flex-start;background:var(--primary);border-color:var(--primary);color:#04111f;font-weight: 600;font-size:13px;padding:8px 14px;}
     .cctv-tools .btn-primary-solid:hover {filter:brightness(1.1);background:var(--primary);}
+    .cctv-tools .btn-action:disabled,.cctv-tools .btn-action:disabled:hover {transform:none;filter:none;}
+    .cctv-calib {display:grid;gap:14px;padding:18px 20px;border:1px solid var(--border);border-radius:12px;background:var(--surface);color:var(--text);}
+    .cctv-calib-head {display:flex;justify-content:space-between;align-items:flex-start;gap:16px;flex-wrap:wrap;}
+    .cctv-calib-head h3 {margin:0 0 4px;font-size:15px;font-weight:600;color:var(--text);}
+    .cctv-calib-head p,.cctv-calib-foot p {margin:0;font-size:12.5px;line-height:1.5;color:var(--text-secondary);}
+    .cctv-calib-progress {min-width:180px;display:grid;gap:6px;justify-items:end;}
+    .cctv-calib-progress strong {font-size:13px;font-weight:600;color:var(--text);}
+    .cctv-calib-progress progress {width:180px;height:6px;border:0;border-radius:999px;overflow:hidden;background:var(--border);appearance:none;-webkit-appearance:none;}
+    .cctv-calib-progress progress::-webkit-progress-bar {background:var(--border);}
+    .cctv-calib-progress progress::-webkit-progress-value {background:var(--primary);border-radius:999px;}
+    .cctv-calib-progress progress::-moz-progress-bar {background:var(--primary);border-radius:999px;}
+    .cctv-calib-guide {margin:0;padding:10px 12px;border-radius:8px;font-size:12.5px;line-height:1.5;background:var(--warning-bg);color:var(--warning);border:1px solid var(--warning);}
+    .cctv-calib-guide.is-ready {background:var(--success-bg);color:var(--success);border-color:var(--success);}
+    .cctv-readiness-list {list-style:none;margin:0;padding:0;border:1px solid var(--border);border-radius:10px;background:var(--surface-card);}
+    .cctv-readiness-row {display:grid;grid-template-columns:minmax(150px,200px) minmax(130px,170px) 1fr auto;align-items:center;gap:12px;padding:10px 14px;}
+    .cctv-readiness-row + .cctv-readiness-row {border-top:1px solid var(--border);}
+    .cctv-readiness-row strong {font-size:13px;font-weight:600;color:var(--text);}
+    .cctv-readiness-row small {display:block;margin-top:2px;font-size:11.5px;color:var(--text-muted);}
+    .cctv-readiness-row ul {margin:0;padding:0;list-style:none;font-size:12px;line-height:1.5;color:var(--text-secondary);}
+    .cctv-readiness-row .badge {justify-self:start;}
+    .cctv-readiness-row .btn-action {height:32px;padding:0 12px;font-size:12px;}
+    .cctv-calib-foot {display:flex;justify-content:space-between;align-items:center;gap:12px 20px;flex-wrap:wrap;padding-top:14px;border-top:1px solid var(--border);}
+    .cctv-calib-foot > div:first-child {display:grid;gap:4px;min-width:0;flex:1 1 320px;}
+    .cctv-calib-actions {display:flex;gap:8px;flex-wrap:wrap;justify-content:flex-end;margin-left:auto;}
+    .cctv-calib-actions .btn-action {height:36px;padding:0 16px;font-size:13px;}
+    .cctv-install-state {font-weight:500;}
+    .cctv-install-state.is-ok {color:var(--success)!important;}
+    .cctv-install-state.is-warn {color:var(--warning)!important;}
+    .vision-diag {display:grid;gap:12px;padding:14px 16px;border:1px solid var(--border);border-radius:12px;background:var(--surface);color:var(--text);
+      --diag-state:var(--text-muted);--diag-state-bg:var(--surface-card);}
+    .vision-diag[data-state="tracking"] {--diag-state:var(--primary);--diag-state-bg:var(--primary-soft,rgba(79,70,229,.08));}
+    .vision-diag[data-state="dwelling"],.vision-diag[data-state="paused"] {--diag-state:var(--warning);--diag-state-bg:var(--warning-bg);}
+    .vision-diag[data-state="reached"] {--diag-state:var(--success);--diag-state-bg:var(--success-bg);}
+    .vision-diag[data-state="error"] {--diag-state:var(--danger);--diag-state-bg:var(--danger-bg);}
+    .vision-diag-head {display:flex;align-items:center;justify-content:space-between;gap:12px;flex-wrap:wrap;}
+    .vision-diag-head h3 {margin:0;font-size:15px;font-weight:600;color:var(--text);display:flex;align-items:center;gap:8px;}
+    .vision-diag-dot {width:8px;height:8px;border-radius:50%;background:var(--diag-state);}
+    .vision-diag-tag {position:relative;display:inline-flex;align-items:center;gap:6px;padding:3px 4px 3px 10px;border:1px solid var(--border);border-radius:999px;font-size:11.5px;font-weight:500;color:var(--text-secondary);background:var(--surface-card);}
+    .vision-diag-info {width:20px;height:20px;border-radius:50%;border:1px solid var(--border);background:var(--surface);color:var(--text-secondary);font:600 11px/1 inherit;cursor:help;padding:0;}
+    .vision-diag-info:focus-visible {outline:2px solid var(--primary);outline-offset:2px;}
+    .vision-diag-tip {display:none;position:absolute;right:0;top:calc(100% + 6px);z-index:20;width:min(300px,80vw);padding:8px 10px;border-radius:8px;border:1px solid var(--border);background:var(--surface);color:var(--text);font-size:12px;font-weight:400;line-height:1.45;box-shadow:0 8px 24px rgba(15,23,42,.14);}
+    .vision-diag-tag:hover .vision-diag-tip,.vision-diag-info:focus + .vision-diag-tip {display:block;}
+    .vision-diag-grid {display:grid;grid-template-columns:repeat(4,minmax(0,1fr));border:1px solid var(--border);border-radius:10px;background:var(--surface-card);}
+    .vision-diag-cell {display:grid;align-content:start;gap:3px;padding:10px 14px;min-width:0;}
+    .vision-diag-cell + .vision-diag-cell {border-left:1px solid var(--border);}
+    .vision-diag-label {font-size:11px;font-weight:600;letter-spacing:.04em;text-transform:uppercase;color:var(--text-muted);}
+    .vision-diag-cell strong {font-size:13px;font-weight:600;color:var(--text);overflow-wrap:anywhere;}
+    .vision-diag-cell small {font-size:11.5px;line-height:1.4;color:var(--text-secondary);overflow-wrap:anywhere;}
+    .vision-diag-cell[data-part="dwell"] strong {color:var(--diag-state);}
+    .vision-diag[data-state="tracking"] [data-part="wrists"] strong {color:var(--primary);}
+    .vision-diag-cell progress {width:100%;height:6px;margin:3px 0 1px;border:0;border-radius:999px;overflow:hidden;background:var(--border);appearance:none;-webkit-appearance:none;}
+    .vision-diag-cell progress::-webkit-progress-bar {background:var(--border);}
+    .vision-diag-cell progress::-webkit-progress-value {background:var(--diag-state);border-radius:999px;}
+    .vision-diag-cell progress::-moz-progress-bar {background:var(--diag-state);border-radius:999px;}
+    .vision-diag-help {margin:0;font-size:12px;line-height:1.5;color:var(--text-secondary);}
+    @media (max-width:900px){.vision-diag-grid {grid-template-columns:repeat(2,minmax(0,1fr));}.vision-diag-cell:nth-child(3) {border-left:0;}.vision-diag-cell:nth-child(n+3) {border-top:1px solid var(--border);}}
+    @media (max-width:520px){.vision-diag-grid {grid-template-columns:1fr;}.vision-diag-cell + .vision-diag-cell {border-left:0;border-top:1px solid var(--border);}}
+    .site-licence {margin:24px 0 8px;padding-top:12px;border-top:1px solid var(--border);text-align:center;font-size:12px;line-height:1.6;color:var(--text-muted);}
+    .site-licence a {color:var(--text-secondary);text-decoration:underline;}
+    .site-licence a:focus-visible {outline:2px solid var(--primary);outline-offset:2px;}
+    .cctv-calib-advanced {border:1px solid var(--border);border-radius:10px;background:var(--surface-card);padding:10px 14px;}
+    .cctv-calib-advanced summary {cursor:pointer;font-size:12.5px;font-weight:600;color:var(--text-secondary);}
+    .cctv-calib-advanced[open] summary {margin-bottom:10px;}
+    .cctv-calib-advanced-grid {display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,260px),1fr));gap:10px;}
+    .cctv-calib-advanced-grid > div {display:flex;align-items:center;justify-content:space-between;gap:12px;font-size:12px;line-height:1.45;color:var(--text-secondary);}
+    .cctv-calib-advanced-grid .btn-action {flex:none;height:32px;padding:0 12px;font-size:12px;}
+    @media (max-width:760px){.cctv-readiness-row {grid-template-columns:1fr auto;}.cctv-readiness-row ul {grid-column:1 / -1;}.cctv-calib-progress {justify-items:start;}.cctv-calib-actions {margin-left:0;justify-content:flex-start;}}
     .cctv-view-header {display:flex;justify-content:space-between;align-items:center;flex-wrap:wrap;gap:8px 16px;}
     .cctv-view-title {display:flex;flex-direction:column;gap:2px;min-width:0;}
     .cctv-view-title h3 {margin:0;font-size:15px;font-weight: 600;color:var(--text-primary);}
@@ -2533,8 +2600,6 @@ if(typeof module!=='undefined')module.exports=ThreeCameraDashboard;
                 <option value="CCTV_03">CCTV_03</option>
                 <option value="ALL">All 3 cameras &middot; consensus test</option>
               </select>
-              <button type="button" class="btn-action" id="cctvEditSelectedBtn" disabled
-                title="Edit the selected camera's registration" onclick="editSelectedCctvCamera()">&#9998; Edit</button>
             </div>
             <div class="cctv-toolbar-actions">
               <button type="button" class="btn-action" id="cctvPoseToggleBtn"
@@ -2553,7 +2618,7 @@ if(typeof module!=='undefined')module.exports=ThreeCameraDashboard;
           <!-- Single-camera view (hidden while the three-camera consensus test runs). -->
           <div id="cctvSingleView">
           <div id="cctvActiveSourceText" class="cctv-source-text" aria-live="polite">
-            No camera selected. Choose one from the <strong>Camera</strong> list to show its feed, then use <strong>Edit</strong> or <strong>Calibrate ROI</strong>.
+            No camera selected. Choose one from the <strong>Camera</strong> list to show its feed, then use <strong>Calibrate ROI</strong>.
           </div>
 
           <!-- Interactive ROI Calibration Bar (Shown when Calibrate ROI is active) -->
@@ -2639,15 +2704,24 @@ if(typeof module!=='undefined')module.exports=ThreeCameraDashboard;
             </div>
           </div>
 
-          <!-- Bottom Telemetry HUD Bar -->
-          <div
-            style="display: grid; grid-template-columns: repeat(auto-fit, minmax(140px, 1fr)); gap: 8px; font-size: 12px; font-family: var(--font-mono); color: var(--text-muted); background: rgba(0,0,0,0.25); border: 1px solid var(--border); border-radius: 6px; padding: 6px 10px;">
-            <div>Model: <span style="color: var(--primary);">YOLO11n-Pose ONNX</span></div>
-            <div>Wrists: <span id="cctvWristsText" style="color: var(--text-primary);">None</span></div>
-            <div>Dwell: <span id="cctvDwellStatusText" style="color: var(--text-primary);">Idle (0.0s)</span></div>
-            <div>Last Event: <span id="cctvLastTriggerText" style="color: var(--warning);">None</span></div>
-            <p id="cctvTrackingHelp" role="status" style="width:100%;line-height:1.5;">Save camera regions and exit calibration before testing wrist dwell.</p>
-          </div>
+          <!-- Vision diagnostics: browser preview only; never a confirmed Borrow/Return. -->
+          <section id="visionDiagnostics" class="vision-diag" data-state="idle" aria-labelledby="visionDiagnosticsHeading">
+            <div class="vision-diag-head">
+              <h3 id="visionDiagnosticsHeading"><span class="vision-diag-dot" aria-hidden="true"></span>Vision diagnostics</h3>
+              <span class="vision-diag-tag">Browser preview
+                <button type="button" class="vision-diag-info" aria-label="About the browser preview" aria-describedby="visionDiagnosticsTip">i</button>
+                <span id="visionDiagnosticsTip" role="tooltip" class="vision-diag-tip">These readings come from pose detection in this browser only. Reaching the dwell threshold here is not a Borrow or Return; authoritative actions appear in Live Activity.</span>
+              </span>
+            </div>
+            <div class="vision-diag-grid">
+              <div class="vision-diag-cell"><span class="vision-diag-label">Model</span><strong>YOLO11n-Pose</strong><small>ONNX · runs in this browser</small></div>
+              <div class="vision-diag-cell" data-part="wrists"><span class="vision-diag-label">Wrist tracking</span><strong id="cctvWristStateText">Not tracking</strong><small id="cctvWristsText">None</small></div>
+              <div class="vision-diag-cell" data-part="dwell"><span class="vision-diag-label">ROI dwell</span><strong id="cctvDwellStatusText">Idle (0.0s)</strong>
+                <progress id="cctvDwellProgress" max="1" value="0" aria-label="Dwell progress toward the threshold"></progress><small id="cctvDwellThresholdText">Threshold 1.2 s</small></div>
+              <div class="vision-diag-cell"><span class="vision-diag-label">Latest event</span><strong id="cctvLastTriggerText">None</strong></div>
+            </div>
+            <p id="cctvTrackingHelp" role="status" class="vision-diag-help">Save camera regions and exit calibration before testing wrist dwell.</p>
+          </section>
           </div>
 
           <!-- Three-camera consensus test: TEST ONLY, never posts votes, ESP32 captures or inventory changes. -->
@@ -2668,24 +2742,38 @@ if(typeof module!=='undefined')module.exports=ThreeCameraDashboard;
           </section>
 
           <section class="cctv-tools" aria-label="CCTV setup">
-          <div class="cctv-tool-group">
-            <h3>Camera calibration</h3>
-            <p>Do these steps once for each of the three cameras, then install. The bridge reuses the installed file on every restart.</p>
-            <ol class="cctv-steps">
-              <li class="cctv-step"><span class="cctv-step-num" aria-hidden="true">1</span><div><strong>Calibrate</strong><small>Pick a camera in the <em>Camera</em> list, click <em>Calibrate ROI</em> and draw each shelf region.</small></div></li>
-              <li class="cctv-step"><span class="cctv-step-num" aria-hidden="true">2</span><div><strong>Save</strong><small>Click <em>Save ROIs &amp; Finish Calibration</em>. Repeat for every camera.</small></div></li>
-              <li class="cctv-step cctv-step-primary"><span class="cctv-step-num" aria-hidden="true">3</span><div><strong>Install</strong><button type="button" class="btn-action btn-primary-solid" onclick="installEdgeCalibrations()">Install to Bridge</button><small>Uploads saved regions and re-verifies every shelf.</small></div></li>
-            </ol>
-          </div>
-          <details class="cctv-tool-group">
-            <summary>More calibration options</summary>
-            <div class="cctv-tool-grid">
-              <button type="button" class="btn-action" onclick="exportEdgeCalibrations()"><span>Export calibration file</span><small>Download saved browser regions for all three cameras.</small></button>
-              <button type="button" class="btn-action" onclick="document.getElementById('cctvCalibrationFileInput').click()"><span>Upload calibration file</span><small>Install an exported .json file on this bridge and re-verify every shelf. Camera addresses must match.</small></button>
-              <button type="button" class="btn-action" onclick="importLocalRois()"><span>Load bridge calibrations</span><small>Copy installed bridge regions into this browser. This does not upload a file.</small></button>
-              <input type="file" id="cctvCalibrationFileInput" accept=".json,application/json" hidden aria-label="Exported calibration file" onchange="uploadCalibrationFile(this)" />
+          <div id="cctvCalibrationReadiness" class="cctv-calib">
+            <div class="cctv-calib-head">
+              <div>
+                <h3 id="cctvCalibrationHeading">Camera calibration</h3>
+                <p>Calibrate all three cameras, then install them together. Export and Install always use the full set, whichever camera is selected.</p>
+              </div>
+              <div class="cctv-calib-progress">
+                <strong id="cctvCalibrationProgress">Checking…</strong>
+                <progress id="cctvCalibrationProgressBar" max="3" value="0" aria-labelledby="cctvCalibrationProgress"></progress>
+              </div>
             </div>
-          </details>
+            <p id="cctvCalibrationGuidance" class="cctv-calib-guide" aria-live="polite">Checking saved regions…</p>
+            <ul id="cctvCalibrationCameraList" class="cctv-readiness-list" aria-labelledby="cctvCalibrationHeading"></ul>
+            <div class="cctv-calib-foot">
+              <div>
+                <p id="cctvCalibrationBlockedReason">Checking saved regions…</p>
+                <p id="cctvCalibrationInstallState" class="cctv-install-state" aria-live="polite"></p>
+              </div>
+              <div class="cctv-calib-actions">
+                <button type="button" id="cctvExportCalibrationBtn" class="btn-action" onclick="exportEdgeCalibrations()" disabled aria-describedby="cctvCalibrationBlockedReason">Export file</button>
+                <button type="button" id="cctvInstallBridgeBtn" class="btn-action btn-primary-solid" onclick="installEdgeCalibrations()" disabled aria-describedby="cctvCalibrationBlockedReason">Install to Bridge</button>
+              </div>
+            </div>
+            <details class="cctv-calib-advanced">
+              <summary>Advanced calibration options</summary>
+              <div class="cctv-calib-advanced-grid">
+                <div><span>Install an exported .json file on this bridge. Camera addresses must match.</span><button type="button" class="btn-action" onclick="document.getElementById('cctvCalibrationFileInput').click()">Upload calibration file</button></div>
+                <div><span>Copy the bridge's installed regions into this browser. Uploads nothing.</span><button type="button" class="btn-action" onclick="importLocalRois()">Load bridge calibrations</button></div>
+                <input type="file" id="cctvCalibrationFileInput" accept=".json,application/json" hidden aria-label="Exported calibration file" onchange="uploadCalibrationFile(this)" />
+              </div>
+            </details>
+          </div>
           </section>
         </div>
       </div>
@@ -2693,6 +2781,10 @@ if(typeof module!=='undefined')module.exports=ThreeCameraDashboard;
     </section>
 
     </div>
+    <footer class="site-licence">
+      Pose model: Ultralytics YOLO11n-Pose, Copyright Ultralytics, licensed under
+      <a href="https://github.com/ultralytics/ultralytics/blob/main/LICENSE" target="_blank" rel="noopener noreferrer">AGPL-3.0</a>
+    </footer>
   </div>
 
 
@@ -2792,10 +2884,10 @@ if(typeof module!=='undefined')module.exports=ThreeCameraDashboard;
             <!-- Full RTSP URL Input -->
             <div class="form-group">
               <label for="cctvRtspInput" style="font-size: 11px; font-weight: 600;">Full RTSP URL or Webcam
-                Index</label>
+                Index (optional)</label>
               <input type="text" id="cctvRtspInput" class="form-control"
-                placeholder="Enter the configured camera source"
-                value="" required />
+                placeholder="Leave blank: the bridge uses EDGE_CCTV_0x_SOURCE from vision/.env"
+                value="" />
             </div>
 
             <div style="display: flex; justify-content: space-between; align-items: center; margin-top: 4px;">
@@ -2822,6 +2914,22 @@ if(typeof module!=='undefined')module.exports=ThreeCameraDashboard;
     const ALL_SHELF_IDS = ['SHELF_R1_C1', 'SHELF_R1_C2', 'SHELF_R1_C3'];
     const SUPABASE_URL = 'https://tosvjwxvcuxvgtcmakta.supabase.co';
     const SUPABASE_ANON_KEY = 'sb_publishable_N7bQW1bkTZq6TPVPYlqVag_C7vXKF9l';
+    // Bridge-served pages use vision/.env; standalone static hosting retains its public settings.
+    let bridgeSupabaseConfig;
+    async function deviceDatabaseConfig() {
+      if (!['/dashboard', '/ui', '/local-dashboard'].some(path => location.pathname === path || location.pathname.startsWith(path + '/'))) {
+        return {url: SUPABASE_URL, key: SUPABASE_ANON_KEY};
+      }
+      if (!bridgeSupabaseConfig) {
+        bridgeSupabaseConfig = fetch('/public-config', {cache: 'no-store'})
+          .then(async response => {
+            const config = await response.json();
+            if (!response.ok || !config.url || !config.key) throw Error(config.error || 'Vision database configuration unavailable');
+            return config;
+          }).catch(error => { bridgeSupabaseConfig = null; throw error; });
+      }
+      return bridgeSupabaseConfig;
+    }
 
     window.inventoryMode = 'runtime'; // Native service is the only inventory authority.
     const cloudRequestMetrics = window.cloudRequestMetrics ||= {calls:0,failures:0,decoded_response_body_bytes:0};
@@ -2836,9 +2944,10 @@ if(typeof module!=='undefined')module.exports=ThreeCameraDashboard;
       const upperMethod = String(method || 'GET').toUpperCase();
       const effectivePrefer = prefer !== null ? prefer : (upperMethod === 'GET' ? null : 'return=minimal');
       const cleanQuery = query && !String(query).startsWith('?') ? '?' + query : (query || '');
-      const url = `${SUPABASE_URL}/rest/v1/${table}${cleanQuery}`;
+      const config = await deviceDatabaseConfig();
+      const url = `${config.url}/rest/v1/${table}${cleanQuery}`;
       // Optional host Auth session is RAM-only. Never put service-role/secret keys in a browser.
-      let bearer = SUPABASE_ANON_KEY;
+      let bearer = config.key;
       const adminSession = window.smartStorageDeviceAdminSession;
       if (adminSession) {
         try {
@@ -2851,7 +2960,7 @@ if(typeof module!=='undefined')module.exports=ThreeCameraDashboard;
         } catch (_) { throw Error('Valid unexpired authenticated device-admin session required; server secrets are forbidden'); }
       }
       const headers = {
-        'apikey': SUPABASE_ANON_KEY,
+        'apikey': config.key,
         'Authorization': `Bearer ${bearer}`,
         'Content-Type': 'application/json',
       };
@@ -3302,24 +3411,148 @@ if(typeof module!=='undefined')module.exports=ThreeCameraDashboard;
         showToast('Calibrations exported. Service cutover still requires parity and hardware acceptance.','success');
       }catch(error){showToast(error.message,'error');}
     }
-    function edgeCalibrationPayload() {
-      const cameras=['CCTV_01','CCTV_02','CCTV_03'].map((id,index)=>{
+    // The single browser-side check of the full calibration set. It checks every camera (no early exit);
+    // the readiness panel, Export and Install all use it, so they can never disagree.
+    const EDGE_CALIBRATION_CAMERAS=[['CCTV_01','GRID_6_ROI'],['CCTV_02','GRID_6_ROI'],['CCTV_03','SIDE_PRESENCE']];
+    function edgeCalibrationReadiness() {
+      return EDGE_CALIBRATION_CAMERAS.map(([id,role])=>{
+        const issues=[],add=(kind,message)=>issues.push({kind,message});
         const config=cctvCamerasList.find(x=>x.cctv_id===id),key=`smart_storage_cctv_rois_${id}`;
-        if(!config||config.is_active===false)throw Error(`Configure and enable ${id} before exporting`);
-        const binding=JSON.parse(localStorage.getItem(key+'_binding')||'null');
-        const rois=JSON.parse(localStorage.getItem(key)||'null');
-        const role=index===2?'SIDE_PRESENCE':'GRID_6_ROI';
-        if(cameraRole(config)!==role||!binding||binding.camera_role!==role||binding.source!==cctvSourceBinding(config.rtsp_url)||!rois)
-          throw Error(`${id}: calibrate the current camera and role before exporting`);
-        const required=index===2?['RACK_ENTRY_ZONE']:ALL_SHELF_IDS;
-        if(required.some(s=>!rois[s]))throw Error(`${id}: save every required ROI before exporting`);
-        return {cctv_id:id,camera_role:role,binding,rois};
+        const required=role==='SIDE_PRESENCE'?['RACK_ENTRY_ZONE']:ALL_SHELF_IDS;
+        let binding=null,rois=null,source=null;
+        try{binding=JSON.parse(localStorage.getItem(key+'_binding')||'null');rois=JSON.parse(localStorage.getItem(key)||'null');}
+        catch(_){binding=rois=null;}
+        if(!config)add('missing-config',`${id} is not registered`);
+        else if(config.is_active===false)add('missing-config',`${id} is disabled; enable it in its camera settings`);
+        else {
+          try{source=cctvSourceBinding(config.rtsp_url);}catch(_){add('missing-config',`${id} has no usable camera source`);}
+          if(cameraRole(config)!==role)add('role-mismatch',`${id} is set up as ${cameraRole(config)} but must be ${role}`);
+        }
+        if(!binding||!rois||typeof rois!=='object')add('missing-rois',`${id} has no saved regions in this browser`);
+        else {
+          if(binding.camera_role!==role)add('role-mismatch',`${id} regions were saved for role ${binding.camera_role||'unknown'}, not ${role}`);
+          if(source&&binding.source!==source)add('source-mismatch',`${id} regions were saved for a different camera address`);
+          const missing=required.filter(s=>!rois[s]||(Array.isArray(rois[s].vertices)&&!rois[s].vertices.length));
+          if(missing.length)add('incomplete-rois',`${id} is missing ${missing.map(s=>s==='RACK_ENTRY_ZONE'?'the entry zone':s.replace('SHELF_R1_','')).join(', ')}`);
+        }
+        return {cctv_id:id,camera_role:role,ready:!issues.length,saved:!!(binding&&rois),issues,
+          camera:issues.length?null:{cctv_id:id,camera_role:role,binding,rois}};
       });
-      return {version:1,created_at:new Date().toISOString(),cameras};
+    }
+    function edgeCalibrationPayload() {
+      const readiness=edgeCalibrationReadiness(),problems=readiness.flatMap(cam=>cam.issues.map(issue=>issue.message));
+      if(problems.length)throw Error(`Calibration set not ready (${readiness.filter(cam=>cam.ready).length}/3 cameras): ${problems.join('; ')}.`);
+      return {version:1,created_at:new Date().toISOString(),cameras:readiness.map(cam=>cam.camera)};
+    }
+    // Set only after the bridge accepts a /local_rois install from this page; browser readiness alone never sets it.
+    let edgeCalibrationInstall=null;
+    // What the bridge reports as installed (GET /local_rois): unknown, offline, none or installed.
+    let edgeBridgeCalibration={state:'unknown',value:null};
+    // Same geometry as the bridge's validation: required regions only, rectangles as four vertices.
+    function calibrationMatchesBridge(cameras,bridge=edgeBridgeCalibration) {
+      if(bridge.state!=='installed'||!Array.isArray(cameras))return false;
+      return cameras.every(cam=>{
+        const installed=bridge.value?.cameras?.find(row=>row.cctv_id===cam?.cctv_id);
+        if(!installed||installed.camera_role!==cam.camera_role||installed.binding?.source!==cam.binding?.source)return false;
+        return (cam.camera_role==='SIDE_PRESENCE'?['RACK_ENTRY_ZONE']:ALL_SHELF_IDS).every(id=>{
+          const a=roiVertices(cam.rois?.[id]),b=roiVertices(installed.rois?.[id]);
+          return a.length===4&&b.length===4&&a.every((p,i)=>Math.abs(p[0]-b[i][0])<1e-9&&Math.abs(p[1]-b[i][1])<1e-9);
+        });
+      });
+    }
+    async function fetchBridgeCalibration() {
+      try {
+        const response=await fetch(`${getBridgeUrl()}/local_rois`,{cache:'no-store',signal:AbortSignal.timeout(5000)});
+        if(!response.ok)return {state:response.status===409?'none':'offline',value:null};
+        const value=await response.json();
+        return value?.version===1&&value.cameras?.length===3?{state:'installed',value}:{state:'none',value:null};
+      }catch(_){return {state:'offline',value:null};}
+    }
+    async function refreshBridgeCalibration() {
+      edgeBridgeCalibration=await fetchBridgeCalibration();
+      renderEdgeCalibrationReadiness();
+    }
+    function edgeCalibrationSignature(cameras){return JSON.stringify(cameras.map(cam=>[cam.cctv_id,cam.camera_role,cam.binding,cam.rois]));}
+    const EDGE_CALIBRATION_ISSUE_LABELS={'missing-config':'Not configured','missing-rois':'Not calibrated','incomplete-rois':'Incomplete regions','source-mismatch':'Address changed','role-mismatch':'Role mismatch'};
+    function renderEdgeCalibrationReadiness() {
+      if(typeof document==='undefined')return;
+      const list=document.getElementById('cctvCalibrationCameraList');
+      if(!list)return;
+      const progress=document.getElementById('cctvCalibrationProgress'),bar=document.getElementById('cctvCalibrationProgressBar');
+      const guidance=document.getElementById('cctvCalibrationGuidance'),reason=document.getElementById('cctvCalibrationBlockedReason');
+      const installState=document.getElementById('cctvCalibrationInstallState');
+      const loading=!cctvConfigLoaded&&!cctvLoadError;
+      const readiness=edgeCalibrationReadiness(),ready=readiness.filter(cam=>cam.ready).length,complete=ready===3&&!loading;
+      const pending=readiness.filter(cam=>!cam.ready).map(cam=>cam.cctv_id);
+      progress.textContent=loading?'Checking…':`${ready}/3 ready`;
+      if(bar)bar.value=loading?0:ready;
+      list.replaceChildren(...readiness.map(cam=>{
+        const row=document.createElement('li');row.className='cctv-readiness-row';
+        const name=document.createElement('div'),title=document.createElement('strong'),need=document.createElement('small');
+        title.textContent=cam.cctv_id;
+        need.textContent=cam.camera_role==='SIDE_PRESENCE'?'Side presence · needs entry zone':'Shelf grid · needs C1–C3';
+        name.append(title,need);
+        const badge=document.createElement('span'),first=cam.issues[0];
+        badge.className=`badge ${cam.ready?'badge-online':first.kind==='missing-rois'?'badge-nochange':'badge-offline'}`;
+        badge.textContent=loading?'Checking…':cam.ready?'Ready':EDGE_CALIBRATION_ISSUE_LABELS[first.kind];
+        const detail=document.createElement('ul');
+        for(const text of cam.ready?['Saved regions match the current camera address and role.']:cam.issues.map(issue=>issue.message)){
+          const item=document.createElement('li');item.textContent=text;detail.append(item);
+        }
+        const button=document.createElement('button');
+        button.type='button';button.className='btn-action';button.textContent=cam.saved?'Recalibrate':'Calibrate';
+        button.setAttribute('aria-label',`${button.textContent} ${cam.cctv_id}`);
+        button.addEventListener('click',()=>calibrateCameraFromReadiness(cam.cctv_id));
+        row.append(name,badge,detail,button);
+        return row;
+      }));
+      guidance.className=`cctv-calib-guide${complete?' is-ready':''}`;
+      guidance.textContent=loading?'Loading camera configuration…'
+        :complete?'All three cameras are calibrated in this browser.'
+        :`Calibrate ${pending.join(', ').replace(/, ([^,]*)$/,' and $1')} to complete the set.`;
+      const browserCameras=complete?readiness.map(cam=>cam.camera):null;
+      const onBridge=complete&&calibrationMatchesBridge(browserCameras);
+      reason.textContent=loading?'Loading camera configuration…'
+        :onBridge?'These regions are installed on the bridge. Reinstalling only re-verifies every shelf.'
+        :complete?'Ready to install. Installing re-verifies every shelf.'
+        :`Export file and Install to Bridge stay disabled until all three cameras are ready (${3-ready} still need attention).`;
+      for(const id of ['cctvInstallBridgeBtn','cctvExportCalibrationBtn']){
+        const button=document.getElementById(id);
+        if(button){button.disabled=!complete;button.title=complete?'':reason.textContent;}
+      }
+      const lastInstall=edgeCalibrationInstall&&browserCameras&&edgeCalibrationInstall.signature===edgeCalibrationSignature(browserCameras)?edgeCalibrationInstall:null;
+      const bridge=edgeBridgeCalibration.state;
+      const blocked=onBridge&&lastInstall?.native==='blocked';
+      installState.className=`cctv-install-state${onBridge&&!blocked?' is-ok':bridge==='installed'||blocked?' is-warn':''}`;
+      installState.textContent=bridge==='unknown'?'Bridge: checking the installed calibration…'
+        :bridge==='offline'?'Bridge: not reachable, so the installed calibration is unknown.'
+        :bridge==='none'?'Bridge: no calibration installed yet.'
+        :blocked?`Bridge: installed at ${lastInstall.at.toLocaleTimeString()}, but the native processor kept its previous calibration.`
+        :onBridge?`Bridge: using these regions${lastInstall?` (installed at ${lastInstall.at.toLocaleTimeString()})`:''}.`
+        :'Bridge: has different regions from this browser. Install to Bridge to replace them, or Load bridge calibrations to copy them here.';
+    }
+    // Regions saved from another tab of this dashboard change readiness here too.
+    window.addEventListener('storage',event=>{if(!event.key||event.key.startsWith('smart_storage_cctv_rois_'))renderEdgeCalibrationReadiness();});
+    // Readiness-panel Calibrate/Recalibrate: select that camera, then open the normal calibration workflow.
+    async function calibrateCameraFromReadiness(cctvId) {
+      if(isCalibratingRoi){
+        if(activeCctvId===cctvId){document.getElementById('cctvPoseCanvas')?.scrollIntoView({behavior:'smooth',block:'center'});return;}
+        await exitRoiCalibration();
+        if(isCalibratingRoi)return; // Kept calibrating to save pending edits.
+      }
+      if(cctvConsensusTestOn)stopConsensusTest();
+      const cam=cctvCamerasList.find(c=>c.cctv_id===cctvId);
+      if(!cam){showToast(`${cctvId} is not registered. Add it in the camera settings, then reload the page.`,'error');return;}
+      cctvPickedId=cctvId;
+      if(!cam.rtsp_url){onCctvCameraPicked(cctvId);return;}
+      calibrateCctvRoi(cctvId,cam.rtsp_url);
+      syncCctvCameraPicker();
+      if(isCalibratingRoi)document.getElementById('cctvPoseCanvas')?.scrollIntoView({behavior:'smooth',block:'center'});
     }
     let installingEdgeCalibrations=false;
     async function installEdgeCalibrations() {
       if(installingEdgeCalibrations)return;
+      if(isCalibratingRoi&&roiEditsPending()){showToast('Save or exit calibration first: unsaved region edits are not installed.','info');return;}
       installingEdgeCalibrations=true;
       try {await postLocalRois(edgeCalibrationPayload());}
       catch(error){showToast(error.name==='TimeoutError'?'Bridge did not respond to the calibration install':error.message,'error');}
@@ -3329,6 +3562,8 @@ if(typeof module!=='undefined')module.exports=ThreeCameraDashboard;
     async function uploadCalibrationFile(input) {
       const file=input.files?.[0];input.value='';
       if(!file || installingEdgeCalibrations)return;
+      if(isCalibratingRoi){showToast('Finish or exit calibration before uploading a calibration file.','info');return;}
+      if(!cctvConfigLoaded){showToast('Camera configuration is still loading or unavailable; reload the page, then upload again.','error');return;}
       installingEdgeCalibrations=true;
       try {
         if(file.size>1000000)throw Error('That file is too large to be a calibration export (over 1 MB).');
@@ -3341,6 +3576,8 @@ if(typeof module!=='undefined')module.exports=ThreeCameraDashboard;
             throw Error(`${cam?.cctv_id||'A camera'}: this file was calibrated for a different camera address or role. Nothing was uploaded; recalibrate on this bridge instead.`);
         }
         await postLocalRois(value);
+        // The bridge accepted the file: make this browser's regions the same, so the preview and panel match it.
+        storeBrowserCalibrations(value.cameras);
       }catch(error){showToast(error.name==='TimeoutError'?'Bridge did not respond to the calibration upload':error.message,'error');}
       finally{installingEdgeCalibrations=false;}
     }
@@ -3353,24 +3590,43 @@ if(typeof module!=='undefined')module.exports=ThreeCameraDashboard;
       const result=await response.json().catch(()=>({}));
       if(!response.ok)throw Error(result.output?`${result.error}: ${result.output.split('\n').filter(Boolean).pop()}`:(result.error||`Bridge rejected install (HTTP ${response.status})`));
       const native=result.native||{};
+      edgeCalibrationInstall={signature:edgeCalibrationSignature(payload.cameras),at:new Date(),native:native.status||'installed'};
+      edgeBridgeCalibration={state:'installed',value:payload};
+      renderEdgeCalibrationReadiness();
       if(native.status==='verifying')showToast('Calibrations installed. Keep hands clear of the rack while Panel 1 completes automatic baseline re-verification.','success');
       else if(native.status==='blocked')showToast(`Calibrations installed, but the native processor kept its previous calibration: ${native.message}`,'error');
       else showToast('Calibrations installed on the bridge. Restart the bridge in service mode to use them for native processing.','success');
     }
+    // Overwrite this browser's saved regions with already-checked calibrations (from the bridge or an accepted upload).
+    // The open preview switches to them at once. Callers refuse while an ROI editor is open.
+    function storeBrowserCalibrations(cameras) {
+      for(const cam of cameras) {
+        localStorage.setItem(`smart_storage_cctv_rois_${cam.cctv_id}`,JSON.stringify(cam.rois));
+        localStorage.setItem(`smart_storage_cctv_rois_${cam.cctv_id}_binding`,JSON.stringify(cam.binding));
+      }
+      if(!isCalibratingRoi && activeCctvSourceUrl && cameras.some(cam=>cam.cctv_id===activeCctvId)){
+        activeCctvRois=loadStoredRois();
+        initCompartmentTrackers();
+      }
+      renderEdgeCalibrationReadiness();
+    }
     async function importLocalRois() {
       try {
-        const response=await fetch(`${getBridgeUrl()}/local_rois`,{cache:'no-store'});
-        if(!response.ok)throw Error('No valid bridge calibration is available. Correct any Install to Bridge error, then install your saved regions before loading them.');
-        const value=await response.json();if(value.version!==1||value.cameras?.length!==3)throw Error('Invalid local calibration');
-        for(const cam of value.cameras) {
+        if(isCalibratingRoi)throw Error('Finish or exit calibration before loading bridge calibrations.');
+        const bridge=await fetchBridgeCalibration();
+        edgeBridgeCalibration=bridge;renderEdgeCalibrationReadiness();
+        if(bridge.state==='offline')throw Error('The bridge is not reachable. Start it, then try again.');
+        if(bridge.state!=='installed')throw Error('The bridge has no valid calibration installed. Install your saved regions first.');
+        for(const cam of bridge.value.cameras) {
           const current=cctvCamerasList.find(c=>c.cctv_id===cam.cctv_id);
           if(!current||cameraRole(current)!==cam.camera_role||cctvSourceBinding(current.rtsp_url)!==cam.binding.source)throw Error(`Source/role mismatch for ${cam.cctv_id}; no calibrations imported`);
         }
-        for(const cam of value.cameras) {
-          localStorage.setItem(`smart_storage_cctv_rois_${cam.cctv_id}`,JSON.stringify(cam.rois));
-          localStorage.setItem(`smart_storage_cctv_rois_${cam.cctv_id}_binding`,JSON.stringify(cam.binding));
-        }
-        showToast('Local calibrations loaded. Stop/restart camera tracking to use the updated geometry.','success');
+        const readiness=edgeCalibrationReadiness();
+        if(readiness.every(cam=>cam.ready)&&calibrationMatchesBridge(readiness.map(cam=>cam.camera))){showToast('This browser already has the bridge calibrations.','info');return;}
+        if(readiness.some(cam=>cam.saved)&&!(await confirmRoiDialog('Replace this browser\'s regions?',
+          'Regions saved in this browser differ from the bridge and will be overwritten for all three cameras. Regions you have not installed will be lost.')))return;
+        storeBrowserCalibrations(bridge.value.cameras);
+        showToast('Bridge calibrations loaded into this browser.','success');
       }catch(error){showToast(error.message,'error');}
     }
     function localIntentPresentation(record){
@@ -4813,6 +5069,7 @@ Runs automatically with the bridge, even with this page closed. "Tracker" is the
             current_quantity: live.inventory_mode==='runtime' ? live.current_quantity : live.current_quantity != null ? live.current_quantity : c.current_quantity,
             inventory_mode:live.inventory_mode, precision:live.precision,count_range:live.count_range,state:live.state,
             authoritative:live.authoritative,baseline:live.baseline,latest_observation:live.latest_observation,
+            mqtt_cameras_online:live.mqtt_cameras_online,http_capture_recent:live.http_capture_recent,
           };
         });
         const seen = new Set(merged.map(c => c.shelf_id));
@@ -5005,7 +5262,8 @@ Runs automatically with the bridge, even with this page closed. "Tracker" is the
       // Keep disclosure choices while telemetry refreshes the shelf cards.
       const openDetails = new Set(Array.from(compartmentsGrid.querySelectorAll?.('details[data-disclosure][open]') || []).map(node => node.dataset.disclosure));
       compartmentsGrid.innerHTML = items.map((comp) => {
-        const isOnline = (comp.status || '').toUpperCase() === 'ONLINE';
+        const mqttCount = Number(comp.mqtt_cameras_online) || 0;
+        const isOnline = mqttCount === 2;
         const view=runtimeInventoryView(comp,shelfOperatingStates[comp.shelf_id]);
         const qty=view.quantity;
         const qtyText=view.label;
@@ -5026,10 +5284,8 @@ Runs automatically with the bridge, even with this page closed. "Tracker" is the
 
               </div>
               <div>
-                ${isOnline
-            ? '<span class="badge badge-online"><span class="pulse-dot"></span>Device Online</span>'
-            : '<span class="badge badge-offline">Device Offline</span>'
-          }
+                <span class="badge ${isOnline ? 'badge-online' : 'badge-offline'}">MQTT ${mqttCount}/2 cameras</span>
+                <span class="badge ${comp.http_capture_recent ? 'badge-online' : 'badge-offline'}">${comp.http_capture_recent ? 'HTTP capture recent' : 'HTTP capture not recent'}</span>
               </div>
             </div>
 
@@ -5677,12 +5933,26 @@ Runs automatically with the bridge, even with this page closed. "Tracker" is the
       get: (_, key) => key === 'createLinearGradient' ? () => ({ addColorStop() {} }) : () => {},
       set: () => true
     });
+    // Vision diagnostics state (presentation only): idle, tracking, dwelling, reached, paused or error.
+    const VISION_DWELL_LABELS={DWELLING:'dwelling',INTENT_CONFIRMED:'threshold reached (preview)'};
+    function renderVisionDiagnosticState(state,progress=0,threshold=null){
+      const box=document.getElementById('visionDiagnostics');if(!box)return;
+      box.dataset.state=state;
+      const bar=document.getElementById('cctvDwellProgress');if(bar)bar.value=Math.max(0,Math.min(1,progress||0));
+      const limit=document.getElementById('cctvDwellThresholdText');
+      if(limit&&Number.isFinite(threshold))limit.textContent=`Threshold ${threshold.toFixed(1)} s`;
+    }
     function updateCctvTrackingHelp(){
       const help=document.getElementById('cctvTrackingHelp');if(!help)return;
+      const diagnostics=document.getElementById('visionDiagnostics');
+      if(!isPoseRunning&&!isCalibratingRoi&&diagnostics&&diagnostics.dataset.state!=='error'){
+        renderVisionDiagnosticState('idle');
+        const wristState=document.getElementById('cctvWristStateText');if(wristState)wristState.textContent='Not tracking';
+      }
       help.textContent=isCalibratingRoi?'Calibration active: wrist dwell and events are paused. Save ROIs to finish, or click Exit Calibration.':
         !isPoseRunning?'Pose tracking is stopped. Select the camera preview to test detection.':
-        bridgeStatus.authoritative_processor==='native'?'Browser overlay is a separate preview. Authoritative three-camera actions are shown in live activity.':
-        'Diagnostic preview only: amber means dwelling, green means this camera observed 1.2 seconds of dwell. Shadow/disabled processing does not confirm inventory actions; native service is required.';
+        bridgeStatus.authoritative_processor==='native'?'Tracking this camera. Confirmed actions appear in Live Activity.':
+        'Diagnostic preview only: reaching the dwell threshold here does not confirm a Borrow or Return; native service is required.';
     }
     function onPoseResults(results, cameraContext = null) {
       if(!cameraContext)updateCctvTrackingHelp();
@@ -5777,6 +6047,9 @@ Runs automatically with the bridge, even with this page closed. "Tracker" is the
       // Update Wrist / Side-Presence UI telemetry for all detected persons.
       const wristsEl = cameraContext ? null : document.getElementById('cctvWristsText');
       if (wristsEl) {
+        const wristStateEl = document.getElementById('cctvWristStateText');
+        if (wristStateEl) wristStateEl.textContent = detectedWrists.length ? `${detectedWrists.length} wrist${detectedWrists.length === 1 ? '' : 's'} tracked`
+          : activeCameraRole === 'SIDE_PRESENCE' && upperBodyPoints.length ? 'Person in view' : 'No wrists detected';
         if (detectedWrists.length) {
           wristsEl.textContent = detectedWrists.map(w => `${w.name} (${w.x.toFixed(2)}, ${w.y.toFixed(2)})`).join(' | ');
         } else if (activeCameraRole === 'SIDE_PRESENCE' && upperBodyPoints.length) {
@@ -5921,15 +6194,17 @@ Runs automatically with the bridge, even with this page closed. "Tracker" is the
         const dwellStatusEl = document.getElementById('cctvDwellStatusText');
         const dwellMeterEl = document.getElementById('cctvPoseDwellMeter');
         if (dwellStatusEl) {
+          const threshold = compartmentTrackers[maxDwellShelf]?.dwellThreshold ?? Object.values(compartmentTrackers || {})[0]?.dwellThreshold;
           if (isCalibratingRoi) {
             dwellStatusEl.textContent='Paused: calibration active';
-            dwellStatusEl.style.color='var(--warning)';
+            renderVisionDiagnosticState('paused', 0, threshold);
           } else if (maxDwellShelf && activeDwellState !== 'IDLE') {
-            dwellStatusEl.textContent = `${maxDwellShelf}: ${activeDwellState} (${maxDwellTime.toFixed(1)}s)`;
-            dwellStatusEl.style.color = activeDwellState === 'INTENT_CONFIRMED' ? 'var(--success)' : 'var(--warning)';
+            dwellStatusEl.textContent = `${maxDwellShelf}: ${VISION_DWELL_LABELS[activeDwellState] || activeDwellState.toLowerCase()} (${maxDwellTime.toFixed(1)}s)`;
+            renderVisionDiagnosticState(activeDwellState === 'INTENT_CONFIRMED' ? 'reached' : 'dwelling',
+              activeDwellState === 'INTENT_CONFIRMED' ? 1 : maxDwellTime / (threshold || 1), threshold);
           } else {
             dwellStatusEl.textContent = activeCameraRole === 'SIDE_PRESENCE' ? 'Idle (No Presence in Entry Zone)' : 'Idle (No Wrist in ROI)';
-            dwellStatusEl.style.color = 'var(--text-muted)';
+            renderVisionDiagnosticState(detectedWrists.length || (activeCameraRole === 'SIDE_PRESENCE' && upperBodyPoints.length) ? 'tracking' : 'idle', 0, threshold);
           }
         }
 
@@ -5945,7 +6220,7 @@ Runs automatically with the bridge, even with this page closed. "Tracker" is the
             dwellMeterEl.style.background = 'rgba(16, 185, 129, 0.2)';
             dwellMeterEl.style.borderColor = '#10b981';
             dwellMeterEl.style.color = '#34d399';
-            dwellMeterEl.textContent = `✓ INTENT CONFIRMED (${compartmentTrackers[maxDwellShelf].lastConfirmedAction})`;
+            dwellMeterEl.textContent = '✓ Dwell threshold reached · preview';
           } else {
             dwellMeterEl.style.display = 'none';
           }
@@ -6210,6 +6485,11 @@ Runs automatically with the bridge, even with this page closed. "Tracker" is the
         return;
       }
       cctvPickedId = cctvId;
+      if (!cam.rtsp_url) {
+        showToast(`${cam.source_error || `${cctvId}: no camera source`}. Set EDGE_${cctvId}_SOURCE in vision/.env, restart the bridge, then reload this page.`, 'error');
+        syncCctvCameraPicker();
+        return;
+      }
       if (!useCctvAsTrackerSource(cam.rtsp_url, cctvId)) syncCctvCameraPicker();
     }
 
@@ -6244,7 +6524,7 @@ Runs automatically with the bridge, even with this page closed. "Tracker" is the
         const cam = cctvCamerasList.find(c => c.cctv_id === option.value);
         option.disabled = !cam;
         option.textContent = !cam ? `${option.value} (not registered)`
-          : `${cam.cctv_id}${cam.camera_name ? ' · ' + cam.camera_name : ''}${cam.is_active === false ? ' (inactive)' : ''}`;
+          : `${cam.cctv_id}${cam.camera_name ? ' · ' + cam.camera_name : ''}${cam.is_active === false ? ' (inactive)' : ''}${cam.rtsp_url ? '' : ' (no source)'}`;
       }
       const picked = pickedCctvCamera();
       picker.value = cctvConsensusTestOn ? 'ALL' : picked ? picked.cctv_id : '';
@@ -6307,6 +6587,7 @@ Runs automatically with the bridge, even with this page closed. "Tracker" is the
       if (isCalibratingRoi) { exitRoiCalibration(); return; }
       const cam = pickedCctvCamera();
       if (!cam) { showToast('Choose a single camera from the Camera list first.', 'info'); focusCctvCameraPicker(); return; }
+      if (!cam.rtsp_url) { onCctvCameraPicked(cam.cctv_id); return; }
       calibrateCctvRoi(cam.cctv_id, cam.rtsp_url);
     }
 
@@ -6371,6 +6652,7 @@ Runs automatically with the bridge, even with this page closed. "Tracker" is the
           if(isPoseRunning && generation===trackingGeneration){
             initCompartmentTrackers();
             document.getElementById('cctvDwellStatusText').textContent='Tracking interrupted: '+(error.message || 'frame or inference failed');
+            renderVisionDiagnosticState('error');
           }
         }
         if (performance.now() - lastFreshFrameAt > 300) initCompartmentTrackers();
@@ -6465,6 +6747,7 @@ Runs automatically with the bridge, even with this page closed. "Tracker" is the
         }
         localStorage.setItem(roiStorageKey(), JSON.stringify(activeCctvRois));
         localStorage.setItem(`${roiStorageKey()}_binding`, JSON.stringify({ source: binding, camera_role: activeCameraRole }));
+        renderEdgeCalibrationReadiness();
         toggleRoiCalibrationMode(false);
         showToast(`Saved ROIs for ${activeCctvId} (${activeCameraRole}) to this browser.`, 'success');
       } catch (err) {
@@ -6680,12 +6963,13 @@ Runs automatically with the bridge, even with this page closed. "Tracker" is the
       const rtspUrl = (document.getElementById('cctvRtspInput').value || '').trim();
       const isActive = document.getElementById('cctvActiveCheck').checked;
 
-      if (!cctvId || !rtspUrl) {
-        showToast('Please enter both CCTV ID and RTSP URL', 'error');
+      if (!cctvId) {
+        showToast('Please enter the CCTV ID', 'error');
         return;
       }
 
-      try {
+      // Blank source = metadata-only record; the bridge reads the stream from its local .env.
+      if (rtspUrl) try {
         validateCctvBinding(cctvId, rtspUrl, ipAddress);
       } catch (error) {
         showToast(error.message, 'error');
@@ -6695,8 +6979,8 @@ Runs automatically with the bridge, even with this page closed. "Tracker" is the
       const payload = {
         camera_name: cameraName || cctvId,
         rack_id: 'RACK_01',
-        ip_address: ipAddress,
-        rtsp_url: rtspUrl,
+        ip_address: ipAddress || null,
+        rtsp_url: rtspUrl || null,
         is_active: isActive,
         camera_role: document.getElementById('cctvRoleSelect').value
       };
@@ -6723,13 +7007,33 @@ Runs automatically with the bridge, even with this page closed. "Tracker" is the
       return error.message || 'Device request failed';
     }
 
+    // Credential-free stream identities from the local bridge ({CCTV_01:{configured,binding,error}}).
+    // Real sources stay in vision/.env; /test_feed swaps a matching identity for the real stream.
+    async function loadBridgeCctvSources() {
+      try {
+        const response = await fetch(`${getBridgeUrl()}/cctv_sources`, { cache: 'no-store', signal: AbortSignal.timeout(3000) });
+        const data = response.ok ? await response.json() : null;
+        return data && typeof data.cameras === 'object' && data.cameras ? data.cameras : null;
+      } catch (_) { return null; }
+    }
+    function withBridgeSource(cam, bridgeSources) {
+      const local = bridgeSources?.[cam.cctv_id];
+      const saved = cam.rtsp_url || '';
+      const binding = local?.configured && typeof local.binding === 'string' ? local.binding : '';
+      return { ...cam, saved_rtsp_url: saved,
+        rtsp_url: binding ? (binding.startsWith('device:') ? binding.slice(7) : binding) : saved,
+        source_error: binding || saved ? '' : (local?.error || (bridgeSources ? `${cam.cctv_id}: no local camera source` : 'Local bridge offline: start it to show camera feeds')) };
+    }
+
     let cctvLoadError = false;
     async function loadCctvCameras() {
       cctvLoadError = false;
       try {
-        const data = await sbRest('cctv_cameras', 'GET', '?select=cctv_id,camera_name,rack_id,ip_address,rtsp_url,is_active,camera_role&order=cctv_id.asc');
+        const [data, bridgeSources] = await Promise.all([
+          sbRest('cctv_cameras', 'GET', '?select=cctv_id,camera_name,rack_id,ip_address,rtsp_url,is_active,camera_role&order=cctv_id.asc'),
+          loadBridgeCctvSources()]);
         if (!Array.isArray(data)) throw Error('Invalid camera database response');
-        cctvCamerasList = data.map(cam => ({ ...cam, camera_role: cameraRole(cam) }));
+        cctvCamerasList = data.map(cam => withBridgeSource({ ...cam, camera_role: cameraRole(cam) }, bridgeSources));
       } catch (error) {
         cctvCamerasList = [];
         cctvLoadError = true;
@@ -6741,6 +7045,8 @@ Runs automatically with the bridge, even with this page closed. "Tracker" is the
 
     function renderCctvCameras() {
       syncCctvCameraPicker();
+      renderEdgeCalibrationReadiness();
+      refreshBridgeCalibration();
       if (!cctvCamerasList || cctvCamerasList.length === 0) {
         if (cctvConfigLoaded) syncCctvAlignmentConfig().catch(error => console.warn('[CCTV Alignment]', error.message));
         return;
@@ -6804,7 +7110,7 @@ Runs automatically with the bridge, even with this page closed. "Tracker" is the
         document.getElementById('cctvIdInput').value=cam.cctv_id;
         document.getElementById('cctvNameInput').value=cam.camera_name || '';
         document.getElementById('cctvIpInput').value=cleanCameraHost(cam.ip_address) || '';
-        document.getElementById('cctvRtspInput').value=cam.rtsp_url || '';
+        document.getElementById('cctvRtspInput').value=cam.saved_rtsp_url ?? cam.rtsp_url ?? '';
         document.getElementById('cctvActiveCheck').checked=cam.is_active!==false;
         document.getElementById('cctvRoleSelect').value=cameraRole(cam);
         const dialog=document.getElementById('cctvEditDialog');

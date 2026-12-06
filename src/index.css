@@ -9,6 +9,36 @@
   --radius: 16px;
 }
 
+/* Count comparison follows the Hub's white cards, muted labels and rounded tiles. */
+.rfid-verification { background: var(--surface); }
+.rfid-verification-counts { display: grid; grid-template-columns: 1fr 1fr; gap: 12px; }
+.rfid-verification-counts > div {
+  display: flex; align-items: center; justify-content: space-between; gap: 8px;
+  background: var(--bg); border: 1px solid var(--border); border-radius: 12px; padding: 12px;
+}
+.rfid-verification-counts strong { font-size: 22px; font-variant-numeric: tabular-nums; }
+.rfid-verification summary { cursor: pointer; }
+
+.swal2-popup.rfid-match-dialog {
+  border: 1px solid var(--border); border-radius: var(--radius);
+  padding: 12px 12px 28px; font-family: inherit; color: var(--text);
+  box-shadow: 0 24px 64px rgba(15, 23, 42, 0.16);
+}
+.rfid-match-dialog .swal2-icon { margin-top: 24px; margin-bottom: 4px; }
+.swal2-title.rfid-match-title { font-size: 23px; line-height: 1.3; font-weight: 750; letter-spacing: -0.02em; }
+.swal2-html-container.rfid-match-body { margin: 14px 20px 0; font-size: 14px; }
+.rfid-match-location { color: var(--muted); margin-bottom: 20px; overflow-wrap: anywhere; }
+.rfid-match-counts > div { flex-direction: column; padding: 16px 8px; color: var(--muted); }
+.rfid-match-counts strong { color: var(--text); font-size: 30px; line-height: 1.2; }
+.rfid-match-summary { margin: 18px 0 12px; }
+.rfid-match-note { color: var(--muted); font-size: 12px; line-height: 1.6; margin: 0; }
+.rfid-quantity-difference { font-size: 13px; color: var(--muted); margin: 14px 0 0; }
+.rfid-quantity-warning .rfid-match-title,
+.rfid-quantity-warning .rfid-quantity-difference strong { color: #92400e; }
+.rfid-match-confirm.btn { background: var(--primary); border-color: var(--primary); border-radius: 10px; padding: 10px 36px; font-weight: 600; }
+.rfid-match-confirm.btn:hover { background: #4338ca; border-color: #4338ca; }
+.rfid-match-confirm.btn:focus-visible { outline: 3px solid #a5b4fc; outline-offset: 3px; }
+
 body {
   font-family: 'Inter', -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif;
   background: var(--bg);

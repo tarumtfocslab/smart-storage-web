@@ -53,3 +53,46 @@ Thumbs.db
 # The backend desktop-pipeline copies stay local-only.
 /vision/VisionValidation_Module/backend/models/*.onnx
 /vision/VisionValidation_Module/backend/models/*.pt
+
+# Local secrets and private configuration. Sanitised *.example templates stay tracked.
+.env
+.env.*
+!.env.example
+# Root RFID CCTV schema holds camera credentials; vision/supabase_schema.sql is the sanitised one.
+/supabase_schema.sql
+
+# Runtime data, caches and backups.
+.runtime/
+__pycache__/
+*.py[cod]
+*.bak
+*.jsonl
+
+# Release package: development-only files stay in the maintainers' checkout.
+/AGENTS.md
+/CLAUDE.md
+/FILE_STRUCTURE.md
+/vision/AGENTS.md
+/vision/CLAUDE.md
+/vision/.claude/
+/vision/.agents/
+/vision/pyrightconfig.json
+# Database migrations and the RFID schema/notes stay in the maintainers' checkout pending review.
+/vision/migrations/
+/database/
+/vision/docs/TESTING.md
+/vision/docs/TRANSFER_MANIFEST.md
+/vision/docs/USE_CASE_8_RFID_BATCH_INVESTIGATION.md
+/vision/VisionValidation_Module/backend/tests/
+/vision/VisionValidation_Module/backend/test_pose.py
+/vision/VisionValidation_Module/edge_service/test.cjs
+/vision/VisionValidation_Module/edge_service/parity.cjs
+/vision/VisionValidation_Module/edge_service/benchmark.cjs
+/vision/deploy/run_checks.py
+/vision/deploy/audit_secrets.py
+/vision/deploy/edge_soak.py
+/vision/deploy/measure_monitoring_egress.py
+/vision/deploy/prepare_edge_acceptance.py
+/vision/deploy/prepare_replacement_firmware.py
+/vision/deploy/install_bridge_task.ps1
+/vision/deploy/smart-storage-bridge.service

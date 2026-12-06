@@ -1,0 +1,6 @@
+{
+  "name": "smart-storage-vision-component-boundary",
+  "private": true,
+  "type": "commonjs",
+  "description": "Module-scope boundary only: keeps Node treating vision/*.js as CommonJS (as in the source repository) instead of inheriting the host app's \"type\": \"module\". No dependencies; the worker's packages live in VisionValidation_Module/edge_service/."
+}

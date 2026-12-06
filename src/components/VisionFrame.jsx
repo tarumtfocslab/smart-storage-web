@@ -2,7 +2,7 @@
 // The React app only checks that the bridge answers and shows its own /dashboard page in a frame.
 // It never reads or writes vision inventory, and it keeps no bridge data except "online/offline".
 import { useCallback, useEffect, useRef } from 'react';
-import { Boxes, Cctv, RefreshCw, TriangleAlert } from 'lucide-react';
+import { Boxes, Cctv, Play, RefreshCw, TriangleAlert } from 'lucide-react';
 import { VISION_BRIDGE_URL, VISION_DASHBOARD_URL } from '../hooks/useVisionBridge';
 
 const VISION_NAV_ITEMS = [
@@ -81,12 +81,34 @@ export function VisionFrame({ status, everOnline, onRetry, page = 'dashboard' })
               </h5>
               <p className="text-muted mb-3">
                 The vision dashboard is served by the local bridge at <span className="mono">{VISION_BRIDGE_URL}</span>.
-                Start it from the <span className="mono">vision/</span> folder:
+                Start the bridge on this Windows computer using the local launcher.
               </p>
+              <a className="btn btn-primary rounded-3 fw-semibold mb-3" href="smartstorage://start">
+                <Play size={14} className="me-1" /> Start bridge
+              </a>
+              <p className="small text-muted mb-3">
+                Allow your browser to open the Smart Storage launcher if prompted. This page checks
+                the connection automatically every 10 seconds. The launcher starts the bridge on this
+                computer, even when the dashboard is hosted elsewhere.
+              </p>
+              <details className="mb-3">
+                <summary className="small">First time? Set up the Windows launcher</summary>
+                <p className="small text-muted mt-2">
+                  Run these commands once in PowerShell from the repository folder, using the Python
+                  environment that runs your bridge. This registers the Smart Storage launcher for your Windows account.
+                </p>
+                <pre className="p-3 rounded-3 bg-light border small">
+{`cd vision
+powershell.exe -NoProfile -ExecutionPolicy Bypass -File .\\deploy\\install_bridge_launcher.ps1 -PythonExecutable (Resolve-Path .venv\\Scripts\\python.exe).Path`}
+                </pre>
+              </details>
+              <details className="mb-3">
+                <summary className="small">Start manually instead</summary>
               <pre className="p-3 rounded-3 bg-light border small mb-3">
 {`cd vision
 .\\.venv\\Scripts\\python.exe -B VisionValidation_Module/camera_service.py --host 127.0.0.1 --port 8008`}
               </pre>
+              </details>
               <p className="small text-muted mb-3">
                 If it is already running, open this app at <span className="mono">http://localhost:5173</span> on the
                 same computer; some browsers block local addresses from other sites.

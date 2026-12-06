@@ -8,6 +8,7 @@ Handles:
 """
 
 import json
+import base64
 import os
 import re
 import uuid
@@ -246,6 +247,7 @@ def get_resolved_supabase_key() -> str:
     find_and_load_env()
     key = (
         os.getenv("SUPABASE_SERVICE_ROLE_KEY")
+        or os.getenv("SUPABASE_PUBLISHABLE_KEY")
         or os.getenv("NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY")
         or os.getenv("NEXT_PUBLIC_SUPABASE_ANON_KEY")
         or os.getenv("SUPABASE_KEY")
@@ -253,6 +255,28 @@ def get_resolved_supabase_key() -> str:
         or os.getenv("SUPABASE_ANON_KEY")
     )
     return key.strip() if key else DEFAULT_SUPABASE_KEY
+
+
+def get_public_supabase_config() -> Dict[str, str]:
+    """Expose only a publishable/anon key, never the server credential."""
+    find_and_load_env()
+    key = (os.getenv('SUPABASE_PUBLISHABLE_KEY') or
+           os.getenv('NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY') or
+           os.getenv('NEXT_PUBLIC_SUPABASE_ANON_KEY') or
+           os.getenv('SUPABASE_ANON_KEY') or
+           os.getenv('VITE_SUPABASE_ANON_KEY') or
+           os.getenv('SUPABASE_KEY') or '').strip()
+    public = key.startswith('sb_publishable_')
+    if not public:
+        try:
+            payload = key.split('.')[1]
+            claims = json.loads(base64.urlsafe_b64decode(payload + '=' * (-len(payload) % 4)))
+            public = isinstance(claims, dict) and claims.get('role') == 'anon'
+        except (ValueError, IndexError, TypeError):
+            public = False
+    if not public:
+        raise ValueError('Set SUPABASE_PUBLISHABLE_KEY in vision/.env to a public publishable or anon key; server secrets cannot be sent to the dashboard')
+    return {'url': get_resolved_supabase_url(), 'key': key}
 
 
 def get_supabase_client() -> Optional[Any]:
@@ -282,10 +306,10 @@ def get_supabase_client() -> Optional[Any]:
 
 
 def mask_rtsp_url(url: Union[int, str]) -> str:
-    """Masks password inside RTSP URL for safe terminal logging."""
+    """Masks the whole user:password part of an RTSP URL for safe terminal logging."""
     if not isinstance(url, str):
         return str(url)
-    return re.sub(r"://([^:@]+):([^@]+)@", r"://\1:****@", url)
+    return re.sub(r"://[^/@\s]*@", "://****@", url)
 
 
 def build_hikvision_rtsp_url(

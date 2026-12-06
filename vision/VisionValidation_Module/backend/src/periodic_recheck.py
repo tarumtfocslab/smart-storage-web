@@ -59,7 +59,7 @@ class RecheckCoordinator:
             if self.leases:
                 return None
             first = min(self.waiting, key=lambda key: (
-                self.waiting[key]["source"] in {"COUNT_CHECK","PERIODIC_RECHECK"},
+                self.waiting[key]["source"] in {"COUNT_CHECK","PERIODIC_RECHECK","RFID_VERIFICATION"},
                 self.waiting[key]["order"], self.waiting[key]["sequence"]))
             if first != request_id:
                 return None

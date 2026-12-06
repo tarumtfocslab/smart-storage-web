@@ -23,7 +23,8 @@ from .runtime_inventory import RuntimeInventory, runtime_enabled
 from .preview_panel import NativeObservations, InferenceBusy, LIVE_CAPTURE_BOOST, LIVE_CAPTURE_DUTY
 from .validation_diagnostics import failure_code
 from .shelves import SHELF_IDS, SHELF_SET
-from .dual_cam_inventory import REQUIRED_MATCHING_PAIRS, MAX_PAIRS_PER_ATTEMPT, MAX_CAPTURE_DURATION_MS
+from .dual_cam_inventory import (REQUIRED_MATCHING_PAIRS, MAX_PAIRS_PER_ATTEMPT, MAX_CAPTURE_DURATION_MS,
+                                 decode_observation, validate_confidences)
 
 
 CHECKS = ('same_frame_tm', 'same_frame_pose', 'action_consensus_parity',
@@ -74,6 +75,18 @@ class ScanFailure(ValueError):
 
 def reason_code(exc):
     return getattr(exc,'code',None) or failure_code(exc)
+
+
+def accept_pair(trail,candidate,preview,allow_range):
+    """Shared pair rule: a trusted candidate (or, when allowed, a hidden-B1 range), a fast capture and
+    consecutive identical slots. Returns the updated trail and the rejection code (None if accepted)."""
+    if candidate.get('hold') and not (allow_range and candidate.get('hold')=='UNKNOWN_B1'):return [],candidate['hold']
+    if preview['capture']['duration_ms']>MAX_CAPTURE_DURATION_MS:return [],'STALE_CAPTURE'
+    sample=dict(front_class=candidate['front_class'],back_class=candidate['back_class'],
+        front_confidence=candidate['front_confidence'],back_confidence=candidate['back_confidence'],capture=preview['capture'])
+    rejected=None
+    if trail and trail[-1][0]!=candidate['slots']:rejected='OCCUPANCY_CHANGED';trail=[]
+    return trail+[(candidate['slots'],sample,preview,candidate)],rejected
 
 
 def digest(path):
@@ -344,6 +357,7 @@ class AutonomousProcessor:
         self.training_paused=training_paused or (lambda:None);self.training_shelf=None
         self.training_capturing=training_capturing or (lambda:None)
         self.preview_shelf=preview_shelf or (lambda:None)  # shelf briefly reserved by a diagnostic preview
+        self.observation_source=None  # Use Case 8 RFID verifier: next_job()/finish(); read-only, never an inventory writer
 
     # ---- setup / lifecycle -------------------------------------------------
     @property
@@ -607,14 +621,9 @@ class AutonomousProcessor:
                 if not self.request('/validation_renew',dict(shelf_id=sid,token=token))['renewed']:raise ValueError('Lease expired')
                 if not count_check:self.request('/validation_progress',dict(shelf_id=sid,validation_token=token,run_id=self.run_id,stage='Native paired capture',capture_number=number+1,boost=CAPTURE_BOOST,duty=CAPTURE_DUTY))
                 if trigger is None and not count_check:self._set_scan(sid,'Scanning',message=f'Taking picture pair {number+1} of up to {MAX_PAIRS_PER_ATTEMPT}')
-                query=urllib.parse.urlencode(dict(tm_raw=1,ip=shelf['ip_address'],ip2=shelf['secondary_ip_address'],shelf_id=sid,boost=CAPTURE_BOOST,duty=CAPTURE_DUTY))
-                try:preview=self.request('/esp32_preview?'+query,None)
-                except ValueError:preview=None;failure='CAPTURE_FAILED';trail=[]
-                if preview is not None and not preview.get('image_back'):failure='BACK_CAMERA_OFFLINE';trail=[];preview=None
-                elif preview is not None and not preview.get('image_front'):failure='FRONT_CAMERA_OFFLINE';trail=[];preview=None
+                preview,candidate,capture_failure=self._capture_pair(shelf)
+                if capture_failure:failure=capture_failure;trail=[]
                 if preview is not None:
-                    result=self.native.infer(dict(kind='pair',image_back=preview['image_back'],image_front=preview['image_front'],boost=CAPTURE_BOOST))
-                    self.metrics['pair']=result['metrics'];candidate=result['candidate']
                     if trigger is not None and runtime is not None and runtime.movement_generation()!=movement_generation:
                         trail=[];failure='STALE_CAPTURE'
                         if number<MAX_PAIRS_PER_ATTEMPT-1 and self.stop.wait(2):raise RuntimeError('Stopping')
@@ -622,17 +631,9 @@ class AutonomousProcessor:
                     # Display only (no inventory effect): the panel shows the latest picture of each shelf.
                     self.panel_observations.put(sid,preview,candidate,source='count_check' if count_check else 'scan')
                     if runtime is not None:runtime.observe(sid,candidate,preview['capture'])
-                    valid_range=runtime is not None and candidate.get('hold')=='UNKNOWN_B1'
-                    if candidate.get('hold') and not valid_range:
-                        failure=candidate['hold'];trail=[]
-                    elif preview['capture']['duration_ms']>MAX_CAPTURE_DURATION_MS:
-                        failure='STALE_CAPTURE';trail=[]
-                    else:
-                        sample=dict(front_class=candidate['front_class'],back_class=candidate['back_class'],
-                            front_confidence=candidate['front_confidence'],back_confidence=candidate['back_confidence'],capture=preview['capture'])
-                        if trail and trail[-1][0]!=candidate['slots']:failure='OCCUPANCY_CHANGED';trail=[]
-                        trail.append((candidate['slots'],sample,preview,candidate))
-                        if len(trail)>=REQUIRED_MATCHING_PAIRS:break
+                    trail,rejected=accept_pair(trail,candidate,preview,allow_range=runtime is not None)
+                    failure=rejected or failure
+                    if len(trail)>=REQUIRED_MATCHING_PAIRS:break
                 if number<MAX_PAIRS_PER_ATTEMPT-1 and self.stop.wait(2):raise RuntimeError('Stopping')
             if len(trail)<REQUIRED_MATCHING_PAIRS:raise ScanFailure(failure)
             samples=[row[1] for row in trail[-REQUIRED_MATCHING_PAIRS:]];preview,candidate=trail[-1][2],trail[-1][3]
@@ -658,6 +659,83 @@ class AutonomousProcessor:
         finally:
             if token:self.request('/validation_end',dict(shelf_id=sid,token=token,source=source,trigger_id=trigger['trigger_id'] if trigger else None))
             else:self.request('/validation_cancel',dict(request_id=request_id))
+
+    def _capture_pair(self,shelf):
+        """One paired Back+Front ESP32 capture and native inference: (preview, candidate, None) or (None, None, failure)."""
+        query=urllib.parse.urlencode(dict(tm_raw=1,ip=shelf['ip_address'],ip2=shelf['secondary_ip_address'],shelf_id=shelf['shelf_id'],boost=CAPTURE_BOOST,duty=CAPTURE_DUTY))
+        try:preview=self.request('/esp32_preview?'+query,None)
+        except ValueError:return None,None,'CAPTURE_FAILED'
+        if not preview.get('image_back'):return None,None,'BACK_CAMERA_OFFLINE'
+        if not preview.get('image_front'):return None,None,'FRONT_CAMERA_OFFLINE'
+        result=self.native.infer(dict(kind='pair',image_back=preview['image_back'],image_front=preview['image_front'],boost=CAPTURE_BOOST))
+        self.metrics['pair']=result['metrics']
+        return preview,result['candidate'],None
+
+    def observe_only(self,shelf,cancelled=lambda:False):
+        """Use Case 8 observation: the same lease, pair spacing, 80% floor and two-matching-pair rule as a count scan,
+        but read-only. It never calls runtime.observe or /esp32_validate, and never touches inventory, baselines,
+        HOLD state, action receipts or scan/retry budgets. Borrow/Return activity stops it between pairs."""
+        sid=shelf['shelf_id']
+        if not shelf.get('ip_address'):raise ScanFailure('BACK_CAMERA_NOT_CONFIGURED')
+        if not shelf.get('secondary_ip_address'):raise ScanFailure('FRONT_CAMERA_NOT_CONFIGURED')
+        if self.cctv_busy() or self.pending():raise ScanFailure('ACTION_PRIORITY','Borrow/Return activity has priority')
+        from .camera_slots import SLOTS
+        devices={slot['role']:slot['device_id'] for slot in SLOTS if slot['shelf_id']==sid}
+        cameras=dict(back=devices.get('Back'),front=devices.get('Front'),back_ip=shelf['ip_address'],front_ip=shelf['secondary_ip_address'])
+        attempts=[]  # per-pair diagnostics (classes, raw confidences, outcome); RAM only, never images
+        request_id=str(uuid.uuid4());token=None
+        try:
+            token=self.request('/validation_begin',dict(shelf_id=sid,source='RFID_VERIFICATION',request_id=request_id))['token']
+            if not token:raise ScanFailure('VISION_BUSY','Another camera check is using the cameras')
+            trail=[];failure='VALIDATION_REJECTED'
+            for number in range(MAX_PAIRS_PER_ATTEMPT):
+                if cancelled():raise ScanFailure('RFID_CHANGED','RFID data changed during the camera check')
+                if self.stop.is_set():raise RuntimeError('Stopping')
+                if self.cctv_busy() or self.pending():raise ScanFailure('ACTION_PRIORITY','Borrow/Return activity has priority')
+                if not self.request('/validation_renew',dict(shelf_id=sid,token=token))['renewed']:raise ScanFailure('LEASE_EXPIRED')
+                preview,candidate,capture_failure=self._capture_pair(shelf)
+                if capture_failure:
+                    failure=capture_failure;trail=[]
+                    attempts.append(dict(pair=number+1,outcome=capture_failure))
+                else:
+                    trail,rejected=accept_pair(trail,candidate,preview,allow_range=True)
+                    failure=rejected or failure
+                    attempts.append(dict(pair=number+1,outcome=rejected or 'ACCEPTED',capture_ms=preview['capture'].get('duration_ms'),
+                        back_class=candidate.get('back_class'),back_confidence=candidate.get('back_confidence'),
+                        front_class=candidate.get('front_class'),front_confidence=candidate.get('front_confidence'),
+                        hold=candidate.get('hold'),slots=candidate.get('slots')))
+                    if len(trail)>=REQUIRED_MATCHING_PAIRS:break
+                if number<MAX_PAIRS_PER_ATTEMPT-1 and self.stop.wait(2):raise RuntimeError('Stopping')
+            if len(trail)<REQUIRED_MATCHING_PAIRS:raise ScanFailure(failure)
+            if cancelled():raise ScanFailure('RFID_CHANGED','RFID data changed during the camera check')
+            samples=[row[1] for row in trail[-REQUIRED_MATCHING_PAIRS:]]
+            for sample in samples:validate_confidences(sample)  # raw 80% floor, re-checked on the samples themselves
+            observation=decode_observation(samples[-1]['front_class'],samples[-1]['back_class'])
+            return dict(shelf_id=sid,slots=list(observation['slots']),total=observation['total'],
+                count_range=list(observation['count_range']),observed_at=samples[-1]['capture']['completed_at'],
+                pairs=number+1,run_id=self.run_id,cameras=cameras,attempts=attempts,
+                back_class=samples[-1]['back_class'],front_class=samples[-1]['front_class'],
+                back_confidence=min(s['back_confidence'] for s in samples),front_confidence=min(s['front_confidence'] for s in samples))
+        except Exception as exc:
+            exc.diagnostics=dict(cameras=cameras,attempts=attempts)  # why each pair was rejected, for the caller's RAM result
+            raise
+        finally:
+            if token:self.request('/validation_end',dict(shelf_id=sid,token=token,source='RFID_VERIFICATION',trigger_id=None))
+            else:self.request('/validation_cancel',dict(request_id=request_id))
+
+    def _observation_job(self,job,shelves):
+        """Run one queued Use Case 8 job in this scheduler thread (lowest priority, never concurrent with a scan)."""
+        shelf=shelves.get(job.shelf_id)
+        with self.scan_lock:self.active_shelf=job.shelf_id
+        try:
+            if shelf is None:raise ScanFailure('MISSING_CAMERA','This shelf has no registered ESP32 cameras')
+            self.observation_source.finish(job,observation=self.observe_only(shelf,job.cancelled))
+        except Exception as exc:
+            code=reason_code(exc)
+            self.observation_source.finish(job,code=code,message=str(exc) if isinstance(exc,ScanFailure) else scan_message(code),
+                diagnostics=getattr(exc,'diagnostics',None))
+        finally:
+            with self.scan_lock:self.active_shelf=None
 
     def _attempt(self,shelf,trigger):
         sid=shelf['shelf_id']
@@ -769,6 +847,10 @@ class AutonomousProcessor:
                         scans.append((shelf,None))
                 work=(actions+scans)[:1]
                 for shelf,trigger in work:self._attempt(shelf,trigger)
+                # Use Case 8 read-only verification: after actions and scans, before periodic count checks.
+                job=self.observation_source.next_job() if not work and not pending and not self.cctv_busy() and self.observation_source else None
+                if job is not None:
+                    self._observation_job(job,shelves);work=[job]
                 if not work and checks:
                     shelf=min(checks,key=lambda item:self.count_check_due[item['shelf_id']])
                     self._count_check(shelf);work=[(shelf,None)]

@@ -66,13 +66,16 @@ except ImportError:
 
 from src.config_loader import (  # type: ignore
     get_active_rtsp_url,
+    get_public_supabase_config,
     mask_rtsp_url,
     list_esp32_cameras,
     update_esp32_health_in_supabase,
     update_compartment_baseline_in_supabase,
     list_comparison_logs,
     SupabaseRestFallback,
+    get_cctv_sources,
 )
+from src.cctv_sources import CctvSources
 from src.periodic_recheck import RecheckCoordinator, TrainingUnavailable
 from src.bridge_runtime import InstanceLock, configure_logs, event, write_process_record, remove_process_record, model_update_status, read_model_sources
 from src.edge_shadow import EdgeShadow
@@ -90,6 +93,7 @@ LOCAL_INTENTS = None
 LOCAL_ROIS = None
 EDGE_SHADOW = None
 AUTONOMOUS = None
+RFID_VERIFIER = None  # Use Case 8: read-only RFID batch verification (RAM results only)
 NATIVE_CALIBRATION_RELOAD = None  # Set in service mode: re-validates installed ROIs and schedules fresh baselines.
 PROCESSOR_AUTHORITY = 'browser'
 _PROCESSOR_CAPABILITY = object()
@@ -143,6 +147,8 @@ CCTV_ALIGN_STATE: Dict[str, Dict[str, Any]] = {}
 CONSENSUS_WINDOW_SEC = 4.0
 CONSENSUS_COOLDOWN_SEC = 4.0
 CCTV_CAMERA_IDS = {"CCTV_01", "CCTV_02", "CCTV_03"}
+# Preview sources stay local (EDGE_CCTV_0x_SOURCE, else a saved record); clients see bindings only.
+CCTV_SOURCES = CctvSources(get_cctv_sources)
 CCTV_CAMERA_CONFIG = {
     "CCTV_01": {"camera_role": "GRID_6_ROI", "is_active": True},
     "CCTV_02": {"camera_role": "GRID_6_ROI", "is_active": True},
@@ -582,7 +588,9 @@ def get_merged_compartments_and_nodes():
     if runtime_enabled():
         for row in merged:
             row.update(RUNTIME_INVENTORY.snapshot(row['shelf_id']) if RUNTIME_INVENTORY else {'current_quantity':None,'precision':'UNKNOWN','count_range':[0,5]})
+    from src.transport_health import shelf_transport_health
     for row in merged:
+        row.update(shelf_transport_health(row, mqtt_bridge.edge_nodes, mqtt_bridge.is_connected, HEARTBEAT_TTL))
         row['camera_configuration'] = 'Configured' if row.get('ip_address') and row.get('secondary_ip_address') else 'Not configured'
     return merged
 
@@ -965,6 +973,17 @@ class CameraServiceRequestHandler(BaseHTTPRequestHandler):
                     if reader is not None:reader.running=False
         self._send_json(200,{'cctv_enabled':AUTONOMOUS.cctv_enabled,'status':'CCTV resumed; every shelf is recounted once all three cameras are live' if body['enabled'] else 'CCTV paused; last counts retained, Borrow/Return detection stopped'})
 
+    def _rfid_verification(self):
+        """Use Case 8 results (RAM only, read-only). Same access rule as Retry scan: this laptop or a signed-in app user."""
+        if self.client_address[0] not in ('127.0.0.1','::1','::ffff:127.0.0.1'):
+            try:
+                require_application_user(getattr(self,'headers',{}).get('Authorization'))
+            except BridgeAccessError as exc:
+                self._send_json(exc.status,{'error':str(exc)});return
+        verifier=RFID_VERIFIER
+        self._send_json(200,verifier.snapshot() if verifier else dict(run_id=READINESS.run_id,enabled=False,
+            issue='RFID verification needs the native processor (service mode)',results=[],pending=[],authorizes_write=False))
+
     def _request_scan(self, body):
         """Retry scan: ask the shared native scanner to recount. The browser never captures or writes inventory."""
         if self.client_address[0] not in ('127.0.0.1','::1','::ffff:127.0.0.1'):
@@ -1094,6 +1113,14 @@ class CameraServiceRequestHandler(BaseHTTPRequestHandler):
     def do_GET(self):
         parsed = urllib.parse.urlparse(self.path)
         path = parsed.path
+        if path == '/public-config':
+            try:
+                self._send_json(200, get_public_supabase_config())
+            except ValueError as exc:
+                self._send_json(503, {'error': str(exc)})
+            return
+        if path == '/rfid_verification':
+            self._rfid_verification();return
         if path in ('/esp32_camera_manager.js','/dashboard_pages.js'):
             data=(Path(__file__).resolve().parent.parent/path.lstrip('/')).read_bytes()
             self.send_response(200);self.send_header('Content-Type','application/javascript; charset=utf-8');self.end_headers();self.wfile.write(data);return
@@ -1307,12 +1334,24 @@ class CameraServiceRequestHandler(BaseHTTPRequestHandler):
             self._send_json(200, RUNTIME_INVENTORY.latest_changes(identity=query.get('id',[None])[0],include_images=True) if globals().get('RUNTIME_INVENTORY') else list(LATEST_COMPARISONS_DEQUE))
             return
 
+        if path == "/cctv_sources":
+            self._send_json(200, {"cameras": CCTV_SOURCES.bindings()})
+            return
+
         if path == "/test_feed":
             source_param = query.get("source", [None])[0]
-            if not source_param:
+            camera_id = query.get("cctv_id", [None])[0]
+            local_source = CCTV_SOURCES.resolve(camera_id, source_param) if camera_id in CCTV_CAMERA_IDS else None
+            if local_source:
+                source_param = local_source
+            elif not source_param and camera_id in CCTV_CAMERA_IDS:
+                self._send_json(404, {"status": "failed", "error": f"{camera_id}: no local camera source; set EDGE_{camera_id}_SOURCE in vision/.env and restart the bridge"})
+                return
+            elif not source_param:
                 source_param = get_active_rtsp_url(default_source=0)
             result = capture_single_frame(source_param)
-            camera_id = query.get("cctv_id", [None])[0]
+            if local_source:
+                result = CCTV_SOURCES.redact(camera_id, result)
             if camera_id in CCTV_CAMERA_IDS and result.get("status") == "success":
                 with CCTV_CONSENSUS_LOCK:
                     CCTV_LAST_SEEN_TS[camera_id] = time.time()
@@ -1564,7 +1603,7 @@ class CameraServiceRequestHandler(BaseHTTPRequestHandler):
                     with CCTV_CONSENSUS_LOCK:
                         live_waiting = any(t.get("source") == "CCTV" and not t.get("claimed")
                             and time.time()-t.get("timestamp", 0) < 60 for t in PENDING_CCTV_TRIGGERS)
-                    if source in {"PERIODIC_RECHECK","COUNT_CHECK"} and live_waiting:
+                    if source in {"PERIODIC_RECHECK","COUNT_CHECK","RFID_VERIFICATION"} and live_waiting:
                         self._send_json(200, {"token": None})
                         return
                     token = RECHECKS.begin(shelf, source, body.get("request_id"), body.get("created_at"))
@@ -2310,10 +2349,14 @@ def _run_service(host="0.0.0.0", port=8008, ssl_cert: Optional[str] = None, ssl_
             cctv_autostart=os.getenv('SMART_STORAGE_CCTV_AUTOSTART','1').strip().lower() not in {'0','false','no','off'}
             print('[CameraService] CCTV '+('starts automatically' if cctv_autostart else 'stays paused (SMART_STORAGE_CCTV_AUTOSTART=0); resume with POST /cctv_control {"enabled": true}'))
             AUTONOMOUS.start(cctv=cctv_autostart)
+            if RFID_VERIFIER is not None and RFID_VERIFIER.mapping:
+                RFID_VERIFIER.start(*RFID_VERIFIER.endpoint)
         httpd.serve_forever()
     except KeyboardInterrupt:
         print("\n[CameraService] Shutting down server...")
     finally:
+        if RFID_VERIFIER is not None:
+            RFID_VERIFIER.close()
         if AUTONOMOUS:
             AUTONOMOUS.close()
         for item in list(RUNNING_PIPELINES.values()):
@@ -2328,18 +2371,34 @@ def _run_service(host="0.0.0.0", port=8008, ssl_cert: Optional[str] = None, ssl_
         print("[CameraService] Server stopped.")
 
 
+def build_rfid_verifier(processor,env_file=None):
+    """Use Case 8 verifier, read-only and fail closed: no mapping, no public key or no models means no verification."""
+    from src.rfid_verification import RfidVerifier, RfidReader, parse_location_map
+    mapping,issue=parse_location_map(os.getenv('RFID_LOCATION_MAP',''))
+    try:public=get_public_supabase_config()  # public key only: the verifier never needs a privileged credential
+    except ValueError as exc:public=None;mapping={};issue=str(exc)
+    verifier=RfidVerifier(READINESS.run_id,mapping,RfidReader(public['url'],public['key']) if public else None,
+        vision_blocker=lambda:processor.model_issue or (None if processor.models_loaded else 'box-reading models are still loading'),issue=issue,
+        log=lambda record:print('[RFID-UC8] '+json.dumps(record,default=str),flush=True))
+    verifier.endpoint=(public['url'],public['key']) if public else None
+    verifier.env_file=env_file  # settings are read once; /rfid_verification reports an edit made after this point
+    processor.observation_source=verifier
+    print('[CameraService] RFID verification (Use Case 8, read-only, settings from '+str(env_file or 'no .env')+'): '+(', '.join(f'{k}->{v}' for k,v in mapping.items()) if mapping else 'off: '+str(issue)))
+    return verifier
+
+
 def run_service(host="0.0.0.0",port=8008,ssl_cert=None,ssl_key=None):
-    global EDGE_SHADOW, AUTONOMOUS, PROCESSOR_AUTHORITY, LOCAL_INTENTS, LOCAL_ROIS, RUNTIME_INVENTORY, READINESS, NATIVE_CALIBRATION_RELOAD
+    global EDGE_SHADOW, AUTONOMOUS, PROCESSOR_AUTHORITY, LOCAL_INTENTS, LOCAL_ROIS, RUNTIME_INVENTORY, READINESS, NATIVE_CALIBRATION_RELOAD, RFID_VERIFIER
     NATIVE_CALIBRATION_RELOAD=None
     runtime=os.path.join(os.path.dirname(__file__),'..','.runtime')
     from src.config_loader import find_and_load_env
-    find_and_load_env()  # Protected local .env supplies processor/source settings; shell values still win.
+    env_file=find_and_load_env()  # Protected local .env supplies processor/source settings; shell values still win.
     with InstanceLock(os.path.join(runtime,'bridge.lock')):
         import signal
         def stop_signal(*_): raise KeyboardInterrupt()
         signal.signal(signal.SIGTERM,stop_signal)
         if hasattr(signal,'SIGBREAK'): signal.signal(signal.SIGBREAK,stop_signal)
-        READINESS=ShelfReadiness();RUNTIME_INVENTORY=None;AUTONOMOUS=None;PROCESSOR_AUTHORITY='browser'
+        READINESS=ShelfReadiness();RUNTIME_INVENTORY=None;AUTONOMOUS=None;RFID_VERIFIER=None;PROCESSOR_AUTHORITY='browser'
         mqtt_bridge.on_connection_lost=None
         CONFIRMED_OCCUPANCY.clear();DUAL_CAM_CAPTURES.clear();PENDING_CCTV_TRIGGERS.clear();CCTV_ALIGN_STATE.clear()
         CCTV_SEEN_TRIGGER_IDS.clear();LAST_SHELF_TRIGGER_TS.clear();CCTV_LAST_SEEN_TS.clear()
@@ -2452,6 +2511,7 @@ def run_service(host="0.0.0.0",port=8008,ssl_cert=None,ssl_key=None):
                 configure_cctv_alignment([{'cctv_id':cid,'camera_role':'SIDE_PRESENCE' if cid=='CCTV_03' else 'GRID_6_ROI','is_active':True}
                     for cid in ('CCTV_01','CCTV_02','CCTV_03')])
                 PROCESSOR_AUTHORITY='service'
+                RFID_VERIFIER=build_rfid_verifier(processor,env_file)
             EDGE_SHADOW = EdgeShadow(Path(__file__).resolve().parent.parent, READINESS.run_id,
                 mode='browser' if mode=='service' else mode,
                 manifest=os.getenv('SMART_STORAGE_EDGE_MANIFEST') or None,

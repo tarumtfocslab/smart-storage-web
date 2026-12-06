@@ -128,7 +128,12 @@ class MQTTClientNode:
             print(f"[MQTT] Failed to parse JSON from topic {topic}: {exc}")
             return
 
+        if not isinstance(payload, dict):
+            return
         now_iso = datetime.now(timezone.utc).isoformat()
+        device_id = payload.get("device_id") or payload.get("mqtt_client_id")
+        if device_id and (topic == "iotlab/storage/health" or topic.endswith(("/baseline", "/response"))):
+            self.edge_nodes.setdefault(device_id, {})["mqtt_observed_at"] = time.time()
 
         # 1. ESP32 30-Second Health Telemetry Heartbeat
         if topic == "iotlab/storage/health":

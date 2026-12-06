@@ -1,0 +1,37 @@
+{
+  "version": 2,
+  "cleanUrls": true,
+  "rewrites": [
+    {
+      "source": "/cctv-configuration",
+      "destination": "/"
+    },
+    {
+      "source": "/esp32-cams",
+      "destination": "/"
+    },
+    {
+      "source": "/models/:path*",
+      "destination": "/models/:path*"
+    },
+    {
+      "source": "/((?!models/|(?:esp32_camera_manager|dashboard_pages)\\.js$|VisionValidation_Module/).*)",
+      "destination": "/"
+    }
+  ],
+  "headers": [
+    {
+      "source": "/(.*)\\.onnx",
+      "headers": [
+        {
+          "key": "Content-Type",
+          "value": "application/octet-stream"
+        },
+        {
+          "key": "Cache-Control",
+          "value": "public, max-age=0, must-revalidate"
+        }
+      ]
+    }
+  ]
+}
