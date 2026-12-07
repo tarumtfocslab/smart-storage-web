@@ -566,13 +566,14 @@ def check_main():
     """Read-only dry run for physical testing: `python -B -m src.rfid_verification` from VisionValidation_Module/backend
     with vision/.env loaded. Confirms RFID_LOCATION_MAP and prints each mapped compartment's current toolbox count
     (last_seen freshness is not applied here: there is no batch). Performs GET requests only."""
-    from .config_loader import find_and_load_env, get_public_supabase_config
+    from .config_loader import find_and_load_env, get_rfid_supabase_config
     print('env file:', find_and_load_env() or 'none found', '(the bridge reads the same file once, at start)')
     mapping, issue = parse_location_map(os.getenv('RFID_LOCATION_MAP', ''))
     print('RFID_LOCATION_MAP:', mapping or 'INVALID/UNSET', '|', issue or 'ok')
     if not mapping:
         return 1
-    public = get_public_supabase_config()
+    public = get_rfid_supabase_config()
+    print('RFID Supabase project:', public['url'])
     reader = RfidReader(public['url'], public['key'])
     verifier = RfidVerifier('check', mapping, reader)
     print('compartments confirmed:', verifier.confirm_locations(), verifier.mapping, '|', verifier.issue or 'ok')

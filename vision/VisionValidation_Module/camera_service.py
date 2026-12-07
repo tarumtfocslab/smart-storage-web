@@ -67,6 +67,7 @@ except ImportError:
 from src.config_loader import (  # type: ignore
     get_active_rtsp_url,
     get_public_supabase_config,
+    get_rfid_supabase_config,
     mask_rtsp_url,
     list_esp32_cameras,
     update_esp32_health_in_supabase,
@@ -2375,7 +2376,7 @@ def build_rfid_verifier(processor,env_file=None):
     """Use Case 8 verifier, read-only and fail closed: no mapping, no public key or no models means no verification."""
     from src.rfid_verification import RfidVerifier, RfidReader, parse_location_map
     mapping,issue=parse_location_map(os.getenv('RFID_LOCATION_MAP',''))
-    try:public=get_public_supabase_config()  # public key only: the verifier never needs a privileged credential
+    try:public=get_rfid_supabase_config()  # RFID project (falls back to the vision one); public key only
     except ValueError as exc:public=None;mapping={};issue=str(exc)
     verifier=RfidVerifier(READINESS.run_id,mapping,RfidReader(public['url'],public['key']) if public else None,
         vision_blocker=lambda:processor.model_issue or (None if processor.models_loaded else 'box-reading models are still loading'),issue=issue,

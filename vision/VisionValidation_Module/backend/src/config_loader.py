@@ -257,6 +257,18 @@ def get_resolved_supabase_key() -> str:
     return key.strip() if key else DEFAULT_SUPABASE_KEY
 
 
+def _is_public_key(key: str) -> bool:
+    """True only for a publishable key or a legacy JWT whose role is anon."""
+    if key.startswith('sb_publishable_'):
+        return True
+    try:
+        payload = key.split('.')[1]
+        claims = json.loads(base64.urlsafe_b64decode(payload + '=' * (-len(payload) % 4)))
+        return isinstance(claims, dict) and claims.get('role') == 'anon'
+    except (ValueError, IndexError, TypeError):
+        return False
+
+
 def get_public_supabase_config() -> Dict[str, str]:
     """Expose only a publishable/anon key, never the server credential."""
     find_and_load_env()
@@ -266,17 +278,26 @@ def get_public_supabase_config() -> Dict[str, str]:
            os.getenv('SUPABASE_ANON_KEY') or
            os.getenv('VITE_SUPABASE_ANON_KEY') or
            os.getenv('SUPABASE_KEY') or '').strip()
-    public = key.startswith('sb_publishable_')
-    if not public:
-        try:
-            payload = key.split('.')[1]
-            claims = json.loads(base64.urlsafe_b64decode(payload + '=' * (-len(payload) % 4)))
-            public = isinstance(claims, dict) and claims.get('role') == 'anon'
-        except (ValueError, IndexError, TypeError):
-            public = False
-    if not public:
+    if not _is_public_key(key):
         raise ValueError('Set SUPABASE_PUBLISHABLE_KEY in vision/.env to a public publishable or anon key; server secrets cannot be sent to the dashboard')
     return {'url': get_resolved_supabase_url(), 'key': key}
+
+
+def get_rfid_supabase_config() -> Dict[str, str]:
+    """Supabase project of the RFID dashboard, read by Use Case 8 only (the two projects stay separate).
+
+    RFID_SUPABASE_URL and RFID_SUPABASE_KEY must be set together; when both are unset the vision project
+    is used, as before. The key must be public: the verifier never needs a privileged credential."""
+    find_and_load_env()
+    url = (os.getenv('RFID_SUPABASE_URL') or '').strip().rstrip('/')
+    key = (os.getenv('RFID_SUPABASE_KEY') or '').strip()
+    if not url and not key:
+        return get_public_supabase_config()
+    if not url or not key:
+        raise ValueError('Set both RFID_SUPABASE_URL and RFID_SUPABASE_KEY in vision/.env, or neither')
+    if not _is_public_key(key):
+        raise ValueError('RFID_SUPABASE_KEY must be the RFID project\'s public publishable or anon key, not a server secret')
+    return {'url': url, 'key': key}
 
 
 def get_supabase_client() -> Optional[Any]:
