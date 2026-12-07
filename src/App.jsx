@@ -751,7 +751,7 @@ export default function App() {
                     ))}
                   </div>
 
-                  <div className="row g-4">
+                  <div className="row g-4 align-items-start">
                     <div className="col-lg-8">
                       <div className="modern-card h-100 d-flex flex-column">
                         <div className="d-flex justify-content-between align-items-center flex-wrap gap-2 mb-3">
@@ -830,7 +830,7 @@ export default function App() {
                     </div>
 
                     <div className="col-lg-4">
-                      <div className="modern-card h-100">
+                      <div className="modern-card">
                         <h5 className="fw-bold mb-3">Recent Storage Movements</h5>
                         {store.transactions.slice(0, 6).map((tx) => (
                           <div key={tx.transaction_id} className="p-2 px-3 rounded-3 bg-light mb-2 border">
