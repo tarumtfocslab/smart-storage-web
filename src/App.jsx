@@ -5,12 +5,16 @@ import Swal from 'sweetalert2';
 import {
   LayoutDashboard, Warehouse, Layers, Package, Activity, ShieldCheck,
   ShieldAlert, Plus, RefreshCw, Tag, X, Search, Wifi, Lock, Unlock,
-  CheckCircle2, XCircle, MapPin, Box, Pencil, Camera
+  CheckCircle2, XCircle, MapPin, Box, Pencil, Trash2, Camera, UserCircle,
+  ChevronLeft, ChevronRight
 } from 'lucide-react';
 import { useSmartStorageData } from './hooks/useSmartStorageData';
 import { useVisionBridgeStatus, useRfidVerification } from './hooks/useVisionBridge';
+import { useAuthSession } from './hooks/useAuthSession';
 import { VisionFrame, VisionSidebarPanel } from './components/VisionFrame';
 import { RfidVerificationPanel } from './components/RfidVerificationPanel';
+import { AuthScreen } from './components/AuthScreen';
+import { AccountProfileTab } from './components/AccountProfileTab';
 import { quantityNotificationOptions } from './utils/quantityNotification';
 
 const Toast = Swal.mixin({
@@ -31,7 +35,130 @@ const selectStyles = {
   }),
 };
 
+function usePagination(items, defaultPageSize = 10) {
+  const [page, setPage] = useState(1);
+  const [pageSize, setPageSize] = useState(defaultPageSize);
+
+  const totalItems = items.length;
+  const totalPages = Math.max(1, Math.ceil(totalItems / pageSize));
+  const safePage = Math.min(page, totalPages);
+
+  useEffect(() => {
+    if (page > totalPages) setPage(totalPages);
+  }, [page, totalPages]);
+
+  const paginatedItems = useMemo(() => {
+    const start = (safePage - 1) * pageSize;
+    return items.slice(start, start + pageSize);
+  }, [items, safePage, pageSize]);
+
+  return {
+    page: safePage,
+    setPage,
+    pageSize,
+    setPageSize: (size) => {
+      setPageSize(size);
+      setPage(1);
+    },
+    totalItems,
+    totalPages,
+    paginatedItems,
+    resetPage: () => setPage(1),
+  };
+}
+
+function TablePagination({ pager, pageSizeOptions = [5, 10, 25, 50] }) {
+  const { page, setPage, pageSize, setPageSize, totalItems, totalPages } = pager;
+  if (totalItems === 0) return null;
+
+  const startIdx = (page - 1) * pageSize + 1;
+  const endIdx = Math.min(page * pageSize, totalItems);
+
+  const getPageNumbers = () => {
+    if (totalPages <= 5) return Array.from({ length: totalPages }, (_, i) => i + 1);
+    if (page <= 3) return [1, 2, 3, 4, '...', totalPages];
+    if (page >= totalPages - 2) return [1, '...', totalPages - 3, totalPages - 2, totalPages - 1, totalPages];
+    return [1, '...', page - 1, page, page + 1, '...', totalPages];
+  };
+
+  return (
+    <div className="d-flex justify-content-between align-items-center flex-wrap gap-3 pt-3 mt-auto border-top px-1">
+      <div className="d-flex align-items-center gap-2 small text-muted">
+        <span>
+          Showing <strong className="text-dark">{startIdx}</strong>–<strong className="text-dark">{endIdx}</strong> of <strong className="text-dark">{totalItems}</strong> entries
+        </span>
+        <span className="text-muted">•</span>
+        <div className="d-flex align-items-center gap-1">
+          <span className="text-muted">Show:</span>
+          <select
+            className="form-select form-select-sm shadow-none border-secondary-subtle"
+            style={{ width: 72, borderRadius: 8, fontSize: 13 }}
+            value={pageSize}
+            onChange={(e) => setPageSize(Number(e.target.value))}
+          >
+            {pageSizeOptions.map((sz) => (
+              <option key={sz} value={sz}>{sz}</option>
+            ))}
+          </select>
+        </div>
+      </div>
+
+      <nav aria-label="Table pagination">
+        <ul className="pagination pagination-sm mb-0 gap-1">
+          <li className={`page-item ${page === 1 ? 'disabled' : ''}`}>
+            <button
+              className="page-link d-flex align-items-center justify-content:center px-2 border border-secondary-subtle text-secondary shadow-none"
+              style={{ borderRadius: 8, height: 32, minWidth: 32 }}
+              onClick={() => setPage(page - 1)}
+              disabled={page === 1}
+            >
+              <ChevronLeft size={15} />
+            </button>
+          </li>
+          {getPageNumbers().map((num, i) =>
+            num === '...' ? (
+              <li key={`ellipsis-${i}`} className="page-item disabled px-1 d-flex align-items-center text-muted">
+                <span className="border-0 bg-transparent small">…</span>
+              </li>
+            ) : (
+              <li key={num} className="page-item">
+                <button
+                  className="page-link border fw-semibold shadow-none"
+                  style={{
+                    borderRadius: 8,
+                    height: 32,
+                    minWidth: 32,
+                    fontSize: 13,
+                    backgroundColor: page === num ? '#4f46e5' : '#ffffff',
+                    borderColor: page === num ? '#4f46e5' : '#e2e8f0',
+                    color: page === num ? '#ffffff' : '#334155',
+                  }}
+                  onClick={() => setPage(num)}
+                >
+                  {num}
+                </button>
+              </li>
+            )
+          )}
+          <li className={`page-item ${page === totalPages ? 'disabled' : ''}`}>
+            <button
+              className="page-link d-flex align-items-center justify-content-center px-2 border border-secondary-subtle text-secondary shadow-none"
+              style={{ borderRadius: 8, height: 32, minWidth: 32 }}
+              onClick={() => setPage(page + 1)}
+              disabled={page === totalPages}
+            >
+              <ChevronRight size={15} />
+            </button>
+          </li>
+        </ul>
+      </nav>
+    </div>
+  );
+}
+
 export default function App() {
+  const { session, userProfile, loading: authLoading, refetchProfile } = useAuthSession();
+
   const handleNewPendingDevice = useCallback((hardwareId) => {
     Toast.fire({
       icon: 'warning',
@@ -42,16 +169,16 @@ export default function App() {
 
   const store = useSmartStorageData(handleNewPendingDevice);
   useEffect(() => {
-    if (store.loadError) Swal.fire({ icon: 'error', title: 'RFID data could not be loaded', text: store.loadError });
-  }, [store.loadError]);
+    if (session && store.loadError) {
+      Swal.fire({ icon: 'error', title: 'RFID data could not be loaded', text: store.loadError });
+    }
+  }, [session, store.loadError]);
 
-  // System switch: RFID hub (this app) or the separate Vision Validation dashboard.
-  // Both stay mounted once opened, so switching never reloads either one.
   const [system, setSystem] = useState('rfid'); // 'rfid' | 'vision'
   const [visionOpened, setVisionOpened] = useState(false);
   const [visionPage, setVisionPage] = useState('dashboard'); // 'dashboard' | 'cctv'
-  const vision = useVisionBridgeStatus(system === 'vision');
-  // App-level polling makes quantity notifications available on every RFID Hub tab.
+  const vision = useVisionBridgeStatus(Boolean(session) && system === 'vision');
+
   const handleVerificationAlert = useCallback((result) => {
     const options = quantityNotificationOptions(result);
     if (options) {
@@ -62,7 +189,8 @@ export default function App() {
       Swal.fire({ icon: 'error', title: `Compartment ${result.location_id}`, text: result.message });
     }
   }, []);
-  const verification = useRfidVerification(system === 'rfid', handleVerificationAlert);
+  const verification = useRfidVerification(Boolean(session) && system === 'rfid', handleVerificationAlert);
+
   const switchSystem = (next) => {
     setSystem(next);
     if (next === 'vision') setVisionOpened(true);
@@ -74,7 +202,7 @@ export default function App() {
   const [catalogView, setCatalogView] = useState('assets'); // 'assets' | 'skus'
   const [pdaFilter, setPdaFilter] = useState('all'); // 'all' | 'pending' | 'approved'
   const [inspectedRack, setInspectedRack] = useState(null);
-  const [modal, setModal] = useState(null); // 'item' | 'tag' | 'location'
+  const [modal, setModal] = useState(null); // 'item' | 'tag' | 'location' | 'edit_location'
   const [form, setForm] = useState({});
 
   const itemMap = useMemo(() => Object.fromEntries(store.items.map((i) => [i.item_id, i])), [store.items]);
@@ -83,7 +211,6 @@ export default function App() {
 
   const openAnomalies = useMemo(() => store.discrepancies.filter((d) => !d.resolved_status).length, [store.discrepancies]);
 
-  // Latest transaction per tag
   const latestTxByTag = useMemo(() => {
     const map = {};
     store.transactions.forEach((tx) => {
@@ -92,7 +219,6 @@ export default function App() {
     return map;
   }, [store.transactions]);
 
-  // Individual traceable RFID assets directly from rfid_tag columns
   const individualAssets = useMemo(() => {
     return store.tags.map((tag) => {
       const item = tag.item_id ? itemMap[tag.item_id] : null;
@@ -125,7 +251,6 @@ export default function App() {
   );
   const unassignedCount = useMemo(() => individualAssets.filter((a) => !a.isAssigned).length, [individualAssets]);
 
-  // Existing box labels scoped to the selected location in the Bind/Edit Tag modal
   const scopedBoxLabels = useMemo(() => {
     const relevant = form.location_id
       ? store.tags.filter((t) => t.location_id === form.location_id)
@@ -156,11 +281,41 @@ export default function App() {
 
   const pendingPdaCount = useMemo(() => pdaFleet.filter((d) => !d.is_valid).length, [pdaFleet]);
 
-  // react-select option lists
+  const filteredDashboardAssets = useMemo(() => {
+    return individualAssets.filter((a) => {
+      if (assetFilter === 'present') return a.isPresent;
+      if (assetFilter === 'not_present') return a.isAssigned && !a.isPresent;
+      if (assetFilter === 'unassigned') return !a.isAssigned;
+      return true;
+    });
+  }, [individualAssets, assetFilter]);
+
+  const filteredPdaFleet = useMemo(() => {
+    return pdaFleet.filter((d) => pdaFilter === 'all' || (pdaFilter === 'pending' ? !d.is_valid : d.is_valid));
+  }, [pdaFleet, pdaFilter]);
+
+  const filteredCatalogAssets = useMemo(() => {
+    const q = search.toLowerCase();
+    return individualAssets.filter((a) =>
+      `${a.tag_id} ${a.item_name || ''} ${a.item_id || ''} ${a.box_label || ''} ${a.location_id || ''}`.toLowerCase().includes(q)
+    );
+  }, [individualAssets, search]);
+
+  const filteredSkus = useMemo(() => {
+    const q = search.toLowerCase();
+    return store.items.filter((i) => `${i.item_id} ${i.name} ${i.category || ''}`.toLowerCase().includes(q));
+  }, [store.items, search]);
+
+  const dashboardAssetsPager = usePagination(filteredDashboardAssets, 10);
+  const pdaPager = usePagination(filteredPdaFleet, 10);
+  const catalogAssetsPager = usePagination(filteredCatalogAssets, 10);
+  const skusPager = usePagination(filteredSkus, 10);
+  const discrepanciesPager = usePagination(store.discrepancies, 5);
+  const transactionsPager = usePagination(store.transactions, 10);
+
   const itemOptions = useMemo(() => store.items.map((i) => ({ value: i.item_id, label: `${i.item_id} — ${i.name}` })), [store.items]);
   const locationOptions = useMemo(() => store.locations.map((l) => ({ value: l.location_id, label: `${l.location_id} — ${l.location_name} (${l.location_type})` })), [store.locations]);
 
-  // Parent -> Children lookup for nested Storage Locations
   const childrenByParent = useMemo(() => {
     const map = {};
     store.locations.forEach((loc) => {
@@ -171,12 +326,22 @@ export default function App() {
     return map;
   }, [store.locations, locMap]);
 
+  if (authLoading) {
+    return (
+      <div className="d-flex justify-content-center align-items-center min-vh-100 bg-light">
+        <div className="spinner-border text-primary" role="status" />
+      </div>
+    );
+  }
+
+  if (!session) {
+    return <AuthScreen />;
+  }
+
   const rootLocations = childrenByParent['__ROOT__'] || [];
 
-  // Direct tags assigned specifically to a single location_id (no roll-up)
   const getDirectAssets = (locId) => individualAssets.filter((a) => a.location_id === locId);
 
-  // Roll-up tags for a location and all its descendants (for summary counts & inspector)
   const getSubtreeAssets = (locId) => {
     const ids = new Set([locId]);
     const queue = [locId];
@@ -203,7 +368,6 @@ export default function App() {
     return Object.entries(groups).sort(([a], [b]) => a.localeCompare(b));
   };
 
-  // --- SweetAlert2 Admin PDA Actions ---
   const handleApprovePda = async (dev) => {
     const { value: operatorId, isConfirmed } = await Swal.fire({
       title: 'Authorize Handheld PDA?',
@@ -274,6 +438,47 @@ export default function App() {
     setModal('location');
   };
 
+  const openEditLocationModal = (loc) => {
+    setForm({
+      location_id: loc.location_id,
+      location_name: loc.location_name,
+      location_type: loc.location_type,
+    });
+    setModal('edit_location');
+  };
+
+  const handleDeleteLocation = async (loc) => {
+    const hasChildren = store.locations.some((l) => l.parent_location_id === loc.location_id);
+    if (hasChildren) {
+      Swal.fire('Cannot Delete', `Please remove all sub-locations inside ${loc.location_name} first.`, 'warning');
+      return;
+    }
+
+    const assignedTags = store.tags.filter((t) => t.location_id === loc.location_id);
+
+    const result = await Swal.fire({
+      title: `Delete ${loc.location_name}?`,
+      text: assignedTags.length > 0
+        ? `Warning: ${assignedTags.length} RFID tag(s) are currently assigned here. They will become unassigned.`
+        : 'This action cannot be undone.',
+      icon: 'warning',
+      showCancelButton: true,
+      confirmButtonColor: '#ef4444',
+      confirmButtonText: 'Yes, Delete Location',
+    });
+
+    if (result.isConfirmed) {
+      const { error } = store.deleteLocation
+        ? await store.deleteLocation(loc.location_id)
+        : { error: { message: 'deleteLocation not implemented in store' } };
+      if (error) {
+        Swal.fire('Error', error.message, 'error');
+      } else {
+        Toast.fire({ icon: 'success', title: 'Location deleted successfully' });
+      }
+    }
+  };
+
   const handleModalSubmit = async (e) => {
     e.preventDefault();
     let res;
@@ -303,6 +508,15 @@ export default function App() {
         location_type: form.location_type,
         parent_location_id: form.parent_location_id || null,
       });
+    } else if (modal === 'edit_location') {
+      res = store.updateLocationName
+        ? await store.updateLocationName(form.location_id, form.location_name)
+        : await store.addLocation({
+            location_id: form.location_id,
+            location_name: form.location_name,
+            location_type: form.location_type,
+            parent_location_id: locMap[form.location_id]?.parent_location_id || null,
+          });
     }
 
     if (res?.error) {
@@ -331,7 +545,6 @@ export default function App() {
     );
   };
 
-  // Renders a leaf compartment card (shows its own boxes only)
   const renderCompartmentCard = (comp) => {
     const directAssets = getDirectAssets(comp.location_id);
     const presentInComp = directAssets.filter((a) => a.isPresent).length;
@@ -347,7 +560,29 @@ export default function App() {
           onClick={() => setInspectedRack(comp)}
         >
           <div className="d-flex justify-content-between align-items-center mb-2">
-            <span className="badge bg-primary-subtle text-primary mono">{comp.location_id}</span>
+            <div className="d-flex align-items-center gap-1">
+              <span className="badge bg-primary-subtle text-primary mono">{comp.location_id}</span>
+              <button
+                className="btn btn-sm btn-light border-0 p-1 text-muted ms-1 rounded-2"
+                title="Edit Compartment Name"
+                onClick={(e) => {
+                  e.stopPropagation();
+                  openEditLocationModal(comp);
+                }}
+              >
+                <Pencil size={12} />
+              </button>
+              <button
+                className="btn btn-sm btn-light border-0 p-1 text-danger rounded-2"
+                title="Delete Compartment"
+                onClick={(e) => {
+                  e.stopPropagation();
+                  handleDeleteLocation(comp);
+                }}
+              >
+                <Trash2 size={12} />
+              </button>
+            </div>
             {missingInComp > 0 ? (
               <span className="badge bg-danger-subtle text-danger rounded-pill">{missingInComp} Not Present</span>
             ) : presentInComp > 0 ? (
@@ -395,11 +630,11 @@ export default function App() {
     { id: 'pda-auth', label: 'PDA Auth & Fleet', icon: ShieldCheck, badge: pendingPdaCount > 0 ? `${pendingPdaCount} Pending` : `${pdaFleet.length} Devices`, alert: pendingPdaCount > 0 },
     { id: 'products', label: 'Products & RFID', icon: Package, badge: `${individualAssets.length} Tags` },
     { id: 'activity', label: 'Activity Ledger', icon: Activity, badge: openAnomalies ? `${openAnomalies} Alerts` : 'Audit' },
+    { id: 'account', label: 'Account Profile', icon: UserCircle, badge: userProfile?.username ? `@${userProfile.username}` : 'Admin' },
   ];
 
   return (
     <div className="app-shell">
-      {/* Sidebar */}
       <aside className="sidebar">
         <div className="brand">
           <div className="brand-icon"><Layers size={20} /></div>
@@ -449,7 +684,7 @@ export default function App() {
         )}
       </aside>
 
-      {/* Vision Validation dashboard (separate system, served by the local vision bridge) */}
+      {/* Vision Validation dashboard */}
       {visionOpened && (
         <div className="vision-wrap" hidden={system !== 'vision'}>
           <VisionFrame status={vision.status} everOnline={vision.everOnline} onRetry={vision.retry} page={visionPage} />
@@ -518,7 +753,7 @@ export default function App() {
 
                   <div className="row g-4">
                     <div className="col-lg-8">
-                      <div className="modern-card h-100">
+                      <div className="modern-card h-100 d-flex flex-column">
                         <div className="d-flex justify-content-between align-items-center flex-wrap gap-2 mb-3">
                           <h5 className="fw-bold mb-0">Individual Tagged Assets</h5>
                           <div className="btn-group btn-group-sm">
@@ -531,7 +766,10 @@ export default function App() {
                               <button
                                 key={f.id}
                                 className={`btn ${assetFilter === f.id ? 'btn-primary' : 'btn-outline-secondary'}`}
-                                onClick={() => setAssetFilter(f.id)}
+                                onClick={() => {
+                                  setAssetFilter(f.id);
+                                  dashboardAssetsPager.resetPage();
+                                }}
                               >
                                 {f.label}
                               </button>
@@ -539,7 +777,7 @@ export default function App() {
                           </div>
                         </div>
 
-                        <div className="table-responsive">
+                        <div className="table-responsive flex-grow-1">
                           <table className="table table-hover align-middle mb-0">
                             <thead className="table-light">
                               <tr>
@@ -552,48 +790,42 @@ export default function App() {
                               </tr>
                             </thead>
                             <tbody>
-                              {individualAssets
-                                .filter((a) => {
-                                  if (assetFilter === 'present') return a.isPresent;
-                                  if (assetFilter === 'not_present') return a.isAssigned && !a.isPresent;
-                                  if (assetFilter === 'unassigned') return !a.isAssigned;
-                                  return true;
-                                })
-                                .map((asset) => (
-                                  <tr key={asset.tag_id}>
-                                    <td className="mono fw-bold">{asset.tag_id}</td>
-                                    <td>
-                                      <div className="fw-semibold">{asset.item_name || <span className="text-muted">—</span>}</div>
-                                      {asset.item_id && <div className="mono text-muted" style={{ fontSize: 11 }}>{asset.item_id}</div>}
-                                    </td>
-                                    <td>
-                                      {asset.location_id ? (
-                                        <span className="badge bg-light text-dark border mono">
-                                          <MapPin size={11} className="me-1 text-primary" />{asset.location_id}
-                                        </span>
-                                      ) : <span className="text-muted small">—</span>}
-                                    </td>
-                                    <td>
-                                      {asset.box_label ? (
-                                        <span className="badge bg-primary-subtle text-primary px-2 py-1">
-                                          <Box size={11} className="me-1" />{asset.box_label}
-                                        </span>
-                                      ) : <span className="text-muted small">—</span>}
-                                    </td>
-                                    <td>{renderPresenceBadge(asset)}</td>
-                                    <td className="text-end">
-                                      <button className="btn btn-sm btn-light border rounded-3" onClick={() => openEditTagModal(asset)}>
-                                        <Pencil size={13} />
-                                      </button>
-                                    </td>
-                                  </tr>
-                                ))}
-                              {individualAssets.length === 0 && (
+                              {dashboardAssetsPager.paginatedItems.map((asset) => (
+                                <tr key={asset.tag_id}>
+                                  <td className="mono fw-bold">{asset.tag_id}</td>
+                                  <td>
+                                    <div className="fw-semibold">{asset.item_name || <span className="text-muted">—</span>}</div>
+                                    {asset.item_id && <div className="mono text-muted" style={{ fontSize: 11 }}>{asset.item_id}</div>}
+                                  </td>
+                                  <td>
+                                    {asset.location_id ? (
+                                      <span className="badge bg-light text-dark border mono">
+                                        <MapPin size={11} className="me-1 text-primary" />{asset.location_id}
+                                      </span>
+                                    ) : <span className="text-muted small">—</span>}
+                                  </td>
+                                  <td>
+                                    {asset.box_label ? (
+                                      <span className="badge bg-primary-subtle text-primary px-2 py-1">
+                                        <Box size={11} className="me-1" />{asset.box_label}
+                                      </span>
+                                    ) : <span className="text-muted small">—</span>}
+                                  </td>
+                                  <td>{renderPresenceBadge(asset)}</td>
+                                  <td className="text-end">
+                                    <button className="btn btn-sm btn-light border rounded-3" onClick={() => openEditTagModal(asset)}>
+                                      <Pencil size={13} />
+                                    </button>
+                                  </td>
+                                </tr>
+                              ))}
+                              {filteredDashboardAssets.length === 0 && (
                                 <tr><td colSpan="6" className="text-center py-4 text-muted">No RFID tags found.</td></tr>
                               )}
                             </tbody>
                           </table>
                         </div>
+                        <TablePagination pager={dashboardAssetsPager} />
                       </div>
                     </div>
 
@@ -619,7 +851,7 @@ export default function App() {
                 </>
               )}
 
-              {/* ================= NESTED STORAGE LOCATIONS (WAREHOUSE -> RACK -> COMPARTMENT) ================= */}
+              {/* ================= STORAGE LOCATIONS ================= */}
               {tab === 'locations' && (
                 <>
                   <div className="d-flex justify-content-between align-items-center flex-wrap gap-3 mb-4">
@@ -640,7 +872,6 @@ export default function App() {
 
                     return (
                       <div key={wh.location_id} className="modern-card mb-4">
-                        {/* Level 1: Warehouse Header */}
                         <div className="d-flex justify-content-between align-items-center flex-wrap gap-2 pb-3 mb-3 border-bottom">
                           <div className="d-flex align-items-center gap-3">
                             <div className="p-2 rounded-3 bg-primary-subtle text-primary">
@@ -649,6 +880,20 @@ export default function App() {
                             <div>
                               <div className="d-flex align-items-center gap-2">
                                 <h4 className="fw-bold mb-0">{wh.location_name}</h4>
+                                <button
+                                  className="btn btn-sm btn-light border-0 p-1 text-muted ms-1 rounded-2"
+                                  title="Edit Warehouse Name"
+                                  onClick={() => openEditLocationModal(wh)}
+                                >
+                                  <Pencil size={13} />
+                                </button>
+                                <button
+                                  className="btn btn-sm btn-light border-0 p-1 text-danger rounded-2"
+                                  title="Delete Warehouse"
+                                  onClick={() => handleDeleteLocation(wh)}
+                                >
+                                  <Trash2 size={13} />
+                                </button>
                                 <span className="badge bg-light text-secondary border mono">{wh.location_id}</span>
                                 <span className="badge bg-light text-muted">{wh.location_type}</span>
                               </div>
@@ -663,7 +908,6 @@ export default function App() {
                           </button>
                         </div>
 
-                        {/* Level 2: Child Racks */}
                         {childRacks.length > 0 ? (
                           childRacks.map((rack) => {
                             const compartments = childrenByParent[rack.location_id] || [];
@@ -677,6 +921,20 @@ export default function App() {
                                   <div className="d-flex align-items-center gap-2">
                                     <Layers size={17} className="text-primary" />
                                     <h6 className="fw-bold mb-0">{rack.location_name}</h6>
+                                    <button
+                                      className="btn btn-sm btn-light border-0 p-1 text-muted ms-1 rounded-2"
+                                      title="Edit Rack Name"
+                                      onClick={() => openEditLocationModal(rack)}
+                                    >
+                                      <Pencil size={12} />
+                                    </button>
+                                    <button
+                                      className="btn btn-sm btn-light border-0 p-1 text-danger rounded-2"
+                                      title="Delete Rack"
+                                      onClick={() => handleDeleteLocation(rack)}
+                                    >
+                                      <Trash2 size={12} />
+                                    </button>
                                     <span className="badge bg-white text-secondary border mono">{rack.location_id}</span>
                                     <span className="badge bg-white text-muted border">{rack.location_type}</span>
                                     <span className="small text-muted ms-1">
@@ -691,7 +949,6 @@ export default function App() {
                                   </button>
                                 </div>
 
-                                {/* Level 3: Compartments inside this Rack (or empty placeholder) */}
                                 {compartments.length > 0 ? (
                                   <div className="row g-3">
                                     {compartments.map((comp) => renderCompartmentCard(comp))}
@@ -735,7 +992,10 @@ export default function App() {
                         <button
                           key={f}
                           className={`btn btn-sm ${pdaFilter === f ? 'btn-primary' : 'btn-outline-secondary'} text-capitalize`}
-                          onClick={() => setPdaFilter(f)}
+                          onClick={() => {
+                            setPdaFilter(f);
+                            pdaPager.resetPage();
+                          }}
                         >
                           {f} {f === 'pending' ? `(${pendingPdaCount})` : ''}
                         </button>
@@ -757,55 +1017,54 @@ export default function App() {
                           </tr>
                         </thead>
                         <tbody>
-                          {pdaFleet
-                            .filter((d) => pdaFilter === 'all' || (pdaFilter === 'pending' ? !d.is_valid : d.is_valid))
-                            .map((dev) => (
-                              <tr key={dev.hardware_id}>
-                                <td className="mono fw-bold">{dev.hardware_id}</td>
-                                <td>
-                                  <div className="fw-semibold">{dev.validated_user || '—'}</div>
-                                  <div className="small text-muted">{dev.project_name || '—'}</div>
-                                </td>
-                                <td>
-                                  <div className="small"><Wifi size={13} className="me-1 text-primary" />{dev.wifi_ssid || '—'}</div>
-                                  <div className="mono text-muted" style={{ fontSize: 11 }}>{dev.mac_address || '—'}</div>
-                                </td>
-                                <td>
-                                  <span className={`badge rounded-pill ${dev.status === 'ONLINE' ? 'bg-success-subtle text-success' : 'bg-secondary-subtle text-secondary'}`}>
-                                    {dev.status}
+                          {pdaPager.paginatedItems.map((dev) => (
+                            <tr key={dev.hardware_id}>
+                              <td className="mono fw-bold">{dev.hardware_id}</td>
+                              <td>
+                                <div className="fw-semibold">{dev.validated_user || '—'}</div>
+                                <div className="small text-muted">{dev.project_name || '—'}</div>
+                              </td>
+                              <td>
+                                <div className="small"><Wifi size={13} className="me-1 text-primary" />{dev.wifi_ssid || '—'}</div>
+                                <div className="mono text-muted" style={{ fontSize: 11 }}>{dev.mac_address || '—'}</div>
+                              </td>
+                              <td>
+                                <span className={`badge rounded-pill ${dev.status === 'ONLINE' ? 'bg-success-subtle text-success' : 'bg-secondary-subtle text-secondary'}`}>
+                                  {dev.status}
+                                </span>
+                                <div className="small text-muted mt-1">{dev.last_seen ? new Date(dev.last_seen).toLocaleTimeString() : '—'}</div>
+                              </td>
+                              <td>
+                                {dev.is_valid ? (
+                                  <span className="badge bg-success-subtle text-success px-3 py-2 rounded-pill">
+                                    <ShieldCheck size={13} className="me-1" /> Authorized
                                   </span>
-                                  <div className="small text-muted mt-1">{dev.last_seen ? new Date(dev.last_seen).toLocaleTimeString() : '—'}</div>
-                                </td>
-                                <td>
-                                  {dev.is_valid ? (
-                                    <span className="badge bg-success-subtle text-success px-3 py-2 rounded-pill">
-                                      <ShieldCheck size={13} className="me-1" /> Authorized
-                                    </span>
-                                  ) : (
-                                    <span className="badge bg-danger-subtle text-danger px-3 py-2 rounded-pill">
-                                      <ShieldAlert size={13} className="me-1" /> Locked (Pending)
-                                    </span>
-                                  )}
-                                </td>
-                                <td className="text-end">
-                                  {dev.is_valid ? (
-                                    <button className="btn btn-sm btn-outline-danger rounded-3" onClick={() => handleRevokePda(dev)}>
-                                      <Lock size={14} className="me-1" /> Revoke
-                                    </button>
-                                  ) : (
-                                    <button className="btn btn-sm btn-success rounded-3 fw-semibold" onClick={() => handleApprovePda(dev)}>
-                                      <Unlock size={14} className="me-1" /> Approve PDA
-                                    </button>
-                                  )}
-                                </td>
-                              </tr>
-                            ))}
-                          {pdaFleet.length === 0 && (
-                            <tr><td colSpan="6" className="text-center py-4 text-muted">No handheld PDAs have checked in yet.</td></tr>
+                                ) : (
+                                  <span className="badge bg-danger-subtle text-danger px-3 py-2 rounded-pill">
+                                    <ShieldAlert size={13} className="me-1" /> Locked (Pending)
+                                  </span>
+                                )}
+                              </td>
+                              <td className="text-end">
+                                {dev.is_valid ? (
+                                  <button className="btn btn-sm btn-outline-danger rounded-3" onClick={() => handleRevokePda(dev)}>
+                                    <Lock size={14} className="me-1" /> Revoke
+                                  </button>
+                                ) : (
+                                  <button className="btn btn-sm btn-success rounded-3 fw-semibold" onClick={() => handleApprovePda(dev)}>
+                                    <Unlock size={14} className="me-1" /> Approve PDA
+                                  </button>
+                                )}
+                              </td>
+                            </tr>
+                          ))}
+                          {filteredPdaFleet.length === 0 && (
+                            <tr><td colSpan="6" className="text-center py-4 text-muted">No handheld PDAs found.</td></tr>
                           )}
                         </tbody>
                       </table>
                     </div>
+                    <TablePagination pager={pdaPager} />
                   </div>
                 </>
               )}
@@ -840,20 +1099,28 @@ export default function App() {
                       </div>
                       <div className="input-group input-group-sm" style={{ maxWidth: 320 }}>
                         <span className="input-group-text bg-white"><Search size={14} /></span>
-                        <input className="form-control" placeholder="Search tag, box, SKU, or location..." value={search} onChange={(e) => setSearch(e.target.value)} />
+                        <input
+                          className="form-control"
+                          placeholder="Search tag, box, SKU, or location..."
+                          value={search}
+                          onChange={(e) => {
+                            setSearch(e.target.value);
+                            catalogAssetsPager.resetPage();
+                            skusPager.resetPage();
+                          }}
+                        />
                       </div>
                     </div>
 
                     {catalogView === 'assets' ? (
-                      <div className="table-responsive">
-                        <table className="table table-hover align-middle mb-0">
-                          <thead className="table-light">
-                            <tr><th>RFID Tag EPC</th><th>Product</th><th>Location</th><th>Box Label</th><th>Presence</th><th className="text-end">Edit</th></tr>
-                          </thead>
-                          <tbody>
-                            {individualAssets
-                              .filter((a) => `${a.tag_id} ${a.item_name || ''} ${a.item_id || ''} ${a.box_label || ''} ${a.location_id || ''}`.toLowerCase().includes(search.toLowerCase()))
-                              .map((asset) => (
+                      <>
+                        <div className="table-responsive">
+                          <table className="table table-hover align-middle mb-0">
+                            <thead className="table-light">
+                              <tr><th>RFID Tag EPC</th><th>Product</th><th>Location</th><th>Box Label</th><th>Presence</th><th className="text-end">Edit</th></tr>
+                            </thead>
+                            <tbody>
+                              {catalogAssetsPager.paginatedItems.map((asset) => (
                                 <tr key={asset.tag_id}>
                                   <td className="mono fw-bold">{asset.tag_id}</td>
                                   <td>
@@ -874,19 +1141,23 @@ export default function App() {
                                   </td>
                                 </tr>
                               ))}
-                          </tbody>
-                        </table>
-                      </div>
+                              {filteredCatalogAssets.length === 0 && (
+                                <tr><td colSpan="6" className="text-center py-4 text-muted">No matching RFID tags found.</td></tr>
+                              )}
+                            </tbody>
+                          </table>
+                        </div>
+                        <TablePagination pager={catalogAssetsPager} />
+                      </>
                     ) : (
-                      <div className="table-responsive">
-                        <table className="table table-hover align-middle mb-0">
-                          <thead className="table-light">
-                            <tr><th>Item ID</th><th>Product Name</th><th>Category</th><th>Tagged Units</th><th>Present / Total</th></tr>
-                          </thead>
-                          <tbody>
-                            {store.items
-                              .filter((i) => `${i.item_id} ${i.name}`.toLowerCase().includes(search.toLowerCase()))
-                              .map((item) => {
+                      <>
+                        <div className="table-responsive">
+                          <table className="table table-hover align-middle mb-0">
+                            <thead className="table-light">
+                              <tr><th>Item ID</th><th>Product Name</th><th>Category</th><th>Tagged Units</th><th>Present / Total</th></tr>
+                            </thead>
+                            <tbody>
+                              {skusPager.paginatedItems.map((item) => {
                                 const matching = individualAssets.filter((a) => a.item_id === item.item_id);
                                 const present = matching.filter((a) => a.isPresent).length;
                                 return (
@@ -899,9 +1170,14 @@ export default function App() {
                                   </tr>
                                 );
                               })}
-                          </tbody>
-                        </table>
-                      </div>
+                              {filteredSkus.length === 0 && (
+                                <tr><td colSpan="5" className="text-center py-4 text-muted">No matching product SKUs found.</td></tr>
+                              )}
+                            </tbody>
+                          </table>
+                        </div>
+                        <TablePagination pager={skusPager} />
+                      </>
                     )}
                   </div>
                 </>
@@ -915,51 +1191,69 @@ export default function App() {
                   {store.discrepancies.length > 0 && (
                     <div className="modern-card mb-4">
                       <h5 className="fw-bold mb-3">Discrepancy Reports</h5>
-                      <table className="table align-middle mb-0">
-                        <thead className="table-light"><tr><th>ID</th><th>Type</th><th>Status</th><th className="text-end">Action</th></tr></thead>
-                        <tbody>
-                          {store.discrepancies.map((d) => (
-                            <tr key={d.anomaly_id}>
-                              <td className="mono">#{d.anomaly_id}</td>
-                              <td className="fw-semibold">{d.discrepancy_type}</td>
-                              <td><span className={`badge ${d.resolved_status ? 'bg-success' : 'bg-danger'}`}>{d.resolved_status ? 'Resolved' : 'Open'}</span></td>
-                              <td className="text-end">
-                                {!d.resolved_status && <button className="btn btn-sm btn-outline-success" onClick={() => handleResolveAnomaly(d.anomaly_id)}>Resolve</button>}
-                              </td>
-                            </tr>
-                          ))}
-                        </tbody>
-                      </table>
+                      <div className="table-responsive">
+                        <table className="table align-middle mb-0">
+                          <thead className="table-light"><tr><th>ID</th><th>Type</th><th>Status</th><th className="text-end">Action</th></tr></thead>
+                          <tbody>
+                            {discrepanciesPager.paginatedItems.map((d) => (
+                              <tr key={d.anomaly_id}>
+                                <td className="mono">#{d.anomaly_id}</td>
+                                <td className="fw-semibold">{d.discrepancy_type}</td>
+                                <td><span className={`badge ${d.resolved_status ? 'bg-success' : 'bg-danger'}`}>{d.resolved_status ? 'Resolved' : 'Open'}</span></td>
+                                <td className="text-end">
+                                  {!d.resolved_status && <button className="btn btn-sm btn-outline-success" onClick={() => handleResolveAnomaly(d.anomaly_id)}>Resolve</button>}
+                                </td>
+                              </tr>
+                            ))}
+                          </tbody>
+                        </table>
+                      </div>
+                      <TablePagination pager={discrepanciesPager} pageSizeOptions={[5, 10, 25]} />
                     </div>
                   )}
                   <div className="modern-card">
                     <h5 className="fw-bold mb-3">Inventory Transactions</h5>
-                    <table className="table table-hover align-middle mb-0">
-                      <thead className="table-light"><tr><th>Timestamp</th><th>Action</th><th>Location</th><th>RFID Tag</th></tr></thead>
-                      <tbody>
-                        {store.transactions.map((tx) => (
-                          <tr key={tx.transaction_id}>
-                            <td>{new Date(tx.timestamp).toLocaleString()}</td>
-                            <td>
-                              <span className={`badge ${tx.event_type?.includes('MISSING') ? 'bg-danger-subtle text-danger' : 'bg-primary-subtle text-primary'}`}>
-                                {tx.event_type}
-                              </span>
-                            </td>
-                            <td className="mono">{tx.location_id || '—'}</td>
-                            <td className="mono">{tx.tag_id || '—'}</td>
-                          </tr>
-                        ))}
-                      </tbody>
-                    </table>
+                    <div className="table-responsive">
+                      <table className="table table-hover align-middle mb-0">
+                        <thead className="table-light"><tr><th>Timestamp</th><th>Action</th><th>Location</th><th>RFID Tag</th></tr></thead>
+                        <tbody>
+                          {transactionsPager.paginatedItems.map((tx) => (
+                            <tr key={tx.transaction_id}>
+                              <td>{new Date(tx.timestamp).toLocaleString()}</td>
+                              <td>
+                                <span className={`badge ${tx.event_type?.includes('MISSING') ? 'bg-danger-subtle text-danger' : 'bg-primary-subtle text-primary'}`}>
+                                  {tx.event_type}
+                                </span>
+                              </td>
+                              <td className="mono">{tx.location_id || '—'}</td>
+                              <td className="mono">{tx.tag_id || '—'}</td>
+                            </tr>
+                          ))}
+                          {store.transactions.length === 0 && (
+                            <tr><td colSpan="4" className="text-center py-4 text-muted">No inventory transactions recorded yet.</td></tr>
+                          )}
+                        </tbody>
+                      </table>
+                    </div>
+                    <TablePagination pager={transactionsPager} />
                   </div>
                 </>
+              )}
+
+              {/* ================= ACCOUNT PROFILE ================= */}
+              {tab === 'account' && (
+                <AccountProfileTab
+                  session={session}
+                  userProfile={userProfile}
+                  refetchProfile={refetchProfile}
+                />
               )}
             </motion.div>
           </AnimatePresence>
         </main>
       </div>
 
-      {/* Centered Compartment / Bay Inspector Modal (Grouped by Box Label) */}
+      {/* Modal*/}
       <AnimatePresence>
         {inspectedRack && (
           <motion.div
@@ -1031,7 +1325,7 @@ export default function App() {
         )}
       </AnimatePresence>
 
-      {/* Centered Action Modals with Searchable Dropdowns */}
+      {/* Modal with Searchable Dropdowns */}
       <AnimatePresence>
         {modal && (
           <motion.div
@@ -1055,6 +1349,7 @@ export default function App() {
                   {modal === 'item' && 'Register New Product Type'}
                   {modal === 'tag' && 'Bind / Update RFID Tag'}
                   {modal === 'location' && `Add ${form.location_type ? form.location_type.charAt(0).toUpperCase() + form.location_type.slice(1) : 'Location'}`}
+                  {modal === 'edit_location' && `Edit ${form.location_type ? form.location_type.charAt(0).toUpperCase() + form.location_type.slice(1) : 'Location'} Name`}
                 </h5>
                 <button type="button" className="btn btn-sm btn-light rounded-circle" onClick={() => setModal(null)}>
                   <X size={16} />
@@ -1146,6 +1441,29 @@ export default function App() {
                       placeholder="Search parent location..."
                       onChange={(opt) => setForm({ ...form, parent_location_id: opt?.value || null })}
                     />
+                  </div>
+                </>
+              )}
+
+              {modal === 'edit_location' && (
+                <>
+                  <div className="mb-3">
+                    <label className="form-label fw-semibold small">Location ID</label>
+                    <input className="form-control mono bg-light text-muted" readOnly value={form.location_id || ''} />
+                  </div>
+                  <div className="mb-3">
+                    <label className="form-label fw-semibold small">Location Name</label>
+                    <input
+                      className="form-control"
+                      required
+                      autoFocus
+                      value={form.location_name || ''}
+                      onChange={(e) => setForm({ ...form, location_name: e.target.value })}
+                    />
+                  </div>
+                  <div className="mb-3">
+                    <label className="form-label fw-semibold small">Type</label>
+                    <input className="form-control bg-light text-muted" readOnly value={form.location_type || ''} />
                   </div>
                 </>
               )}

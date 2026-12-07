@@ -128,6 +128,15 @@ export function useSmartStorageData(onNewPendingDevice) {
     return { error };
   };
 
+  const updateLocationName = async (location_id, location_name) => {
+    const { error } = await supabase
+      .from('storage_location')
+      .update({ location_name })
+      .eq('location_id', location_id);
+    if (!error) await refreshAll();
+    return { error };
+  };
+
   const resolveDiscrepancy = async (anomaly_id) => {
     const { error } = await supabase
       .from('discrepancy_report')
@@ -144,6 +153,7 @@ export function useSmartStorageData(onNewPendingDevice) {
     realtimeConnected,
     refreshAll,
     addLocation,
+    updateLocationName,
     addItem,
     bindRfidTag,
     setDeviceValidity,
