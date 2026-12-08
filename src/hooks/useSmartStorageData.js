@@ -9,7 +9,6 @@ export function useSmartStorageData(onNewPendingDevice) {
     productLocations: [],
     transactions: [],
     visionLogs: [],
-    discrepancies: [],
     edgeDevices: [],
     deviceStatus: [],
     deviceValidity: [],
@@ -21,7 +20,7 @@ export function useSmartStorageData(onNewPendingDevice) {
   const refreshAll = useCallback(async () => {
     try {
       const [
-        locRes, itemRes, tagRes, plRes, txRes, visRes, discRes, edgeRes, dsRes, dvRes
+        locRes, itemRes, tagRes, plRes, txRes, visRes, edgeRes, dsRes, dvRes
       ] = await Promise.all([
         supabase.from('storage_location').select('*').order('location_id'),
         supabase.from('item').select('*').order('item_id'),
@@ -29,16 +28,19 @@ export function useSmartStorageData(onNewPendingDevice) {
         supabase.from('product_location').select('*'),
         supabase.from('inventory_transaction').select('*').order('timestamp', { ascending: false }).limit(100),
         supabase.from('vision_event_log').select('*').order('timestamp', { ascending: false }).limit(50),
-        supabase.from('discrepancy_report').select('*').order('anomaly_id', { ascending: false }).limit(50),
         supabase.from('edge_device').select('*').order('device_id'),
         supabase.from('device_status').select('*').order('last_seen', { ascending: false }),
         supabase.from('device_validity').select('*'),
       ]);
 
-      const tables = ['storage_location', 'item', 'rfid_tag', 'product_location', 'inventory_transaction',
-        'vision_event_log', 'discrepancy_report', 'edge_device', 'device_status', 'device_validity'];
-      const failed = [locRes, itemRes, tagRes, plRes, txRes, visRes, discRes, edgeRes, dsRes, dvRes]
-        .map((res, i) => (res.error ? `${tables[i]}: ${res.error.message || res.status}` : null)).filter(Boolean);
+      const tables = [
+        'storage_location', 'item', 'rfid_tag', 'product_location',
+        'inventory_transaction', 'vision_event_log', 'edge_device',
+        'device_status', 'device_validity',
+      ];
+      const failed = [locRes, itemRes, tagRes, plRes, txRes, visRes, edgeRes, dsRes, dvRes]
+        .map((res, i) => (res.error ? `${tables[i]}: ${res.error.message || res.status}` : null))
+        .filter(Boolean);
       if (failed.length) console.error('Supabase reads failed:', failed);
       setLoadError(failed.length ? failed.join('; ') : null);
 
@@ -49,7 +51,6 @@ export function useSmartStorageData(onNewPendingDevice) {
         productLocations: plRes.data || [],
         transactions: txRes.data || [],
         visionLogs: visRes.data || [],
-        discrepancies: discRes.data || [],
         edgeDevices: edgeRes.data || [],
         deviceStatus: dsRes.data || [],
         deviceValidity: dvRes.data || [],
@@ -73,7 +74,6 @@ export function useSmartStorageData(onNewPendingDevice) {
       .on('postgres_changes', { event: '*', schema: 'public', table: 'product_location' }, refreshAll)
       .on('postgres_changes', { event: '*', schema: 'public', table: 'inventory_transaction' }, refreshAll)
       .on('postgres_changes', { event: '*', schema: 'public', table: 'vision_event_log' }, refreshAll)
-      .on('postgres_changes', { event: '*', schema: 'public', table: 'discrepancy_report' }, refreshAll)
       .on('postgres_changes', { event: '*', schema: 'public', table: 'device_status' }, refreshAll)
       .on('postgres_changes', { event: 'INSERT', schema: 'public', table: 'device_validity' }, (payload) => {
         if (payload.new && payload.new.is_valid === false && onNewPendingDevice) {
@@ -96,6 +96,21 @@ export function useSmartStorageData(onNewPendingDevice) {
 
   const addItem = async (payload) => {
     const { error } = await supabase.from('item').insert([payload]);
+    if (!error) await refreshAll();
+    return { error };
+  };
+
+  const deleteItem = async (item_id) => {
+    const { error: unlinkError } = await supabase
+      .from('rfid_tag')
+      .update({ item_id: null })
+      .eq('item_id', item_id);
+    if (unlinkError) return { error: unlinkError };
+
+    const { error } = await supabase
+      .from('item')
+      .delete()
+      .eq('item_id', item_id);
     if (!error) await refreshAll();
     return { error };
   };
@@ -137,15 +152,6 @@ export function useSmartStorageData(onNewPendingDevice) {
     return { error };
   };
 
-  const resolveDiscrepancy = async (anomaly_id) => {
-    const { error } = await supabase
-      .from('discrepancy_report')
-      .update({ resolved_status: true })
-      .eq('anomaly_id', anomaly_id);
-    if (!error) await refreshAll();
-    return { error };
-  };
-
   return {
     ...data,
     loading,
@@ -155,8 +161,8 @@ export function useSmartStorageData(onNewPendingDevice) {
     addLocation,
     updateLocationName,
     addItem,
+    deleteItem,
     bindRfidTag,
     setDeviceValidity,
-    resolveDiscrepancy,
   };
 }

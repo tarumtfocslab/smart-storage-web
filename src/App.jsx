@@ -8,6 +8,7 @@ import {
   CheckCircle2, XCircle, MapPin, Box, Pencil, Trash2, Camera, UserCircle,
   ChevronLeft, ChevronRight
 } from 'lucide-react';
+import { supabase } from './supabaseClient';
 import { useSmartStorageData } from './hooks/useSmartStorageData';
 import { useVisionBridgeStatus, useRfidVerification } from './hooks/useVisionBridge';
 import { useAuthSession } from './hooks/useAuthSession';
@@ -107,7 +108,7 @@ function TablePagination({ pager, pageSizeOptions = [5, 10, 25, 50] }) {
         <ul className="pagination pagination-sm mb-0 gap-1">
           <li className={`page-item ${page === 1 ? 'disabled' : ''}`}>
             <button
-              className="page-link d-flex align-items-center justify-content:center px-2 border border-secondary-subtle text-secondary shadow-none"
+              className="page-link d-flex align-items-center justify-content-center px-2 border border-secondary-subtle text-secondary shadow-none"
               style={{ borderRadius: 8, height: 32, minWidth: 32 }}
               onClick={() => setPage(page - 1)}
               disabled={page === 1}
@@ -217,8 +218,6 @@ export default function App() {
   const locMap = useMemo(() => Object.fromEntries(store.locations.map((l) => [l.location_id, l])), [store.locations]);
   const validityMap = useMemo(() => Object.fromEntries(store.deviceValidity.map((d) => [d.hardware_id, d])), [store.deviceValidity]);
 
-  const openAnomalies = useMemo(() => store.discrepancies.filter((d) => !d.resolved_status).length, [store.discrepancies]);
-
   const latestTxByTag = useMemo(() => {
     const map = {};
     store.transactions.forEach((tx) => {
@@ -317,7 +316,6 @@ export default function App() {
   const pdaPager = usePagination(filteredPdaFleet, 10);
   const catalogAssetsPager = usePagination(filteredCatalogAssets, 10);
   const skusPager = usePagination(filteredSkus, 10);
-  const discrepanciesPager = usePagination(store.discrepancies, 5);
   const transactionsPager = usePagination(store.transactions, 10);
 
   const itemOptions = useMemo(() => store.items.map((i) => ({ value: i.item_id, label: `${i.item_id} — ${i.name}` })), [store.items]);
@@ -417,18 +415,57 @@ export default function App() {
     }
   };
 
-  const handleResolveAnomaly = async (id) => {
-    const res = await Swal.fire({
-      title: `Resolve Anomaly #${id}?`,
-      icon: 'question',
+  const handleDeleteProduct = async (item) => {
+    const linkedTags = store.tags.filter((t) => t.item_id === item.item_id);
+
+    const result = await Swal.fire({
+      title: `Delete ${item.name} (${item.item_id})?`,
+      html: linkedTags.length > 0
+        ? `<b>${linkedTags.length}</b> RFID tag(s) currently linked to this product will become <b>unlinked</b> and free to be assigned to another product or box.`
+        : 'No RFID tags are currently linked to this product. This action cannot be undone.',
+      icon: 'warning',
       showCancelButton: true,
-      confirmButtonColor: '#10b981',
-      confirmButtonText: 'Mark Resolved',
+      confirmButtonColor: '#ef4444',
+      confirmButtonText: 'Yes, Delete Product',
     });
-    if (res.isConfirmed) {
-      await store.resolveDiscrepancy(id);
-      Toast.fire({ icon: 'success', title: `Anomaly #${id} resolved` });
+
+    if (!result.isConfirmed) return;
+
+    if (store.deleteItem) {
+      const { error } = await store.deleteItem(item.item_id);
+      if (error) {
+        Swal.fire('Delete Failed', error.message, 'error');
+        return;
+      }
+    } else {
+      if (linkedTags.length > 0) {
+        const { error: unlinkError } = await supabase
+          .from('rfid_tag')
+          .update({ item_id: null })
+          .eq('item_id', item.item_id);
+        if (unlinkError) {
+          Swal.fire('Unlink Failed', unlinkError.message, 'error');
+          return;
+        }
+      }
+
+      const { error: deleteError } = await supabase
+        .from('item')
+        .delete()
+        .eq('item_id', item.item_id);
+      if (deleteError) {
+        Swal.fire('Delete Failed', deleteError.message, 'error');
+        return;
+      }
     }
+
+    if (store.refreshAll) await store.refreshAll();
+    Toast.fire({
+      icon: 'success',
+      title: linkedTags.length > 0
+        ? `Product deleted; ${linkedTags.length} tag(s) unlinked.`
+        : 'Product deleted successfully.',
+    });
   };
 
   const openEditTagModal = (asset) => {
@@ -641,7 +678,7 @@ export default function App() {
     { id: 'locations', label: 'Storage Locations', icon: Warehouse, badge: `${store.locations.length} Nodes` },
     { id: 'pda-auth', label: 'PDA Auth & Fleet', icon: ShieldCheck, badge: pendingPdaCount > 0 ? `${pendingPdaCount} Pending` : `${pdaFleet.length} Devices`, alert: pendingPdaCount > 0 },
     { id: 'products', label: 'Products & RFID', icon: Package, badge: `${individualAssets.length} Tags` },
-    { id: 'activity', label: 'Activity Ledger', icon: Activity, badge: openAnomalies ? `${openAnomalies} Alerts` : 'Audit' },
+    { id: 'activity', label: 'Activity Ledger', icon: Activity, badge: 'Audit' },
     { id: 'account', label: 'Account Profile', icon: UserCircle, badge: userProfile?.username ? `@${userProfile.username}` : 'Admin' },
   ];
 
@@ -1160,7 +1197,14 @@ export default function App() {
                         <div className="table-responsive">
                           <table className="table table-hover align-middle mb-0">
                             <thead className="table-light">
-                              <tr><th>Item ID</th><th>Product Name</th><th>Category</th><th>Tagged Units</th><th>Present / Total</th></tr>
+                              <tr>
+                                <th>Item ID</th>
+                                <th>Product Name</th>
+                                <th>Category</th>
+                                <th>Tagged Units</th>
+                                <th>Present / Total</th>
+                                <th className="text-end">Delete</th>
+                              </tr>
                             </thead>
                             <tbody>
                               {skusPager.paginatedItems.map((item) => {
@@ -1173,11 +1217,20 @@ export default function App() {
                                     <td><span className="badge bg-primary-subtle text-primary">{item.category}</span></td>
                                     <td>{matching.length} tag(s)</td>
                                     <td><strong>{present} / {matching.length}</strong></td>
+                                    <td className="text-end">
+                                      <button
+                                        className="btn btn-sm btn-light border text-danger rounded-3"
+                                        title={`Delete ${item.name}`}
+                                        onClick={() => handleDeleteProduct(item)}
+                                      >
+                                        <Trash2 size={13} />
+                                      </button>
+                                    </td>
                                   </tr>
                                 );
                               })}
                               {filteredSkus.length === 0 && (
-                                <tr><td colSpan="5" className="text-center py-4 text-muted">No matching product SKUs found.</td></tr>
+                                <tr><td colSpan="6" className="text-center py-4 text-muted">No matching product SKUs found.</td></tr>
                               )}
                             </tbody>
                           </table>
@@ -1191,31 +1244,8 @@ export default function App() {
 
               {tab === 'activity' && (
                 <>
-                  <h2 className="fw-bold mb-1">Activity & Discrepancy Ledger</h2>
-                  <p className="text-muted mb-4">Live RFID audit trail and vision-verified anomaly queue.</p>
-                  {store.discrepancies.length > 0 && (
-                    <div className="modern-card mb-4">
-                      <h5 className="fw-bold mb-3">Discrepancy Reports</h5>
-                      <div className="table-responsive">
-                        <table className="table align-middle mb-0">
-                          <thead className="table-light"><tr><th>ID</th><th>Type</th><th>Status</th><th className="text-end">Action</th></tr></thead>
-                          <tbody>
-                            {discrepanciesPager.paginatedItems.map((d) => (
-                              <tr key={d.anomaly_id}>
-                                <td className="mono">#{d.anomaly_id}</td>
-                                <td className="fw-semibold">{d.discrepancy_type}</td>
-                                <td><span className={`badge ${d.resolved_status ? 'bg-success' : 'bg-danger'}`}>{d.resolved_status ? 'Resolved' : 'Open'}</span></td>
-                                <td className="text-end">
-                                  {!d.resolved_status && <button className="btn btn-sm btn-outline-success" onClick={() => handleResolveAnomaly(d.anomaly_id)}>Resolve</button>}
-                                </td>
-                              </tr>
-                            ))}
-                          </tbody>
-                        </table>
-                      </div>
-                      <TablePagination pager={discrepanciesPager} pageSizeOptions={[5, 10, 25]} />
-                    </div>
-                  )}
+                  <h2 className="fw-bold mb-1">Activity Ledger</h2>
+                  <p className="text-muted mb-4">Live RFID audit trail of inventory movements.</p>
                   <div className="modern-card">
                     <h5 className="fw-bold mb-3">Inventory Transactions</h5>
                     <div className="table-responsive">
