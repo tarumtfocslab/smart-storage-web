@@ -117,7 +117,7 @@ class RfidReader:
 
     def toolbox_tags(self, location):
         """Toolbox tags (active and inactive) of one compartment; content items are excluded server side."""
-        return self.get('rfid_tag', 'select=tag_id,item_id,box_label,is_active,last_seen,item!inner(category)'
+        return self.get('rfid_tag', 'select=tag_id,item_id,box_label,is_active,presence_status,last_seen,item!inner(category)'
             f'&location_id=eq.{urllib.parse.quote(location, safe="")}&item.category=eq.{TOOLBOX_CATEGORY}&order=tag_id')
 
     def compartments(self, locations):
@@ -126,33 +126,42 @@ class RfidReader:
 
 
 def fingerprint(rows):
-    return tuple(sorted((r.get('tag_id'), r.get('item_id'), r.get('box_label'), r.get('is_active'), r.get('last_seen'))
-                        for r in rows if isinstance(r, dict)))
+    return tuple(sorted((r.get('tag_id'), r.get('item_id'), r.get('box_label'), r.get('is_active'), r.get('presence_status'),
+                         r.get('last_seen')) for r in rows if isinstance(r, dict)))
 
 
 def rfid_toolbox_count(rows, since, tolerance):
-    """Distinct toolbox identities (item_id) among active tags; dict(count=..) or dict(unable=reason).
+    """Distinct physical toolboxes (box_label) among present toolbox tags; dict(count=.., identities=[labels]) or
+    dict(unable=reason).
 
-    Active toolbox tags must have been refreshed by this scan (last_seen within tolerance of the batch start).
-    Duplicate tags of one toolbox count once; conflicting box labels make the snapshot ambiguous."""
-    identities, labels = {}, {}
+    Data model: `item` is the product type (every toolbox tag points at a toolbox item such as TB-001, category
+    'toolboxes'), and `rfid_tag.box_label` names the physical box within the compartment. So a box is identified by
+    its label, not by item_id. `is_active` only says the tag binding is enabled; whether the PDA detected the box is
+    `presence_status` (PRESENT / NOT_PRESENT, as the RFID dashboard shows). Present tags must have been refreshed by
+    this scan (last_seen within tolerance of the batch start). Several tags with one label count as one box; a present
+    tag without a label, an unknown presence status, or one label bound to different toolbox items gives no count."""
+    boxes = {}  # normalised label -> (shown label, item_id)
     for row in rows:
         if not isinstance(row, dict) or (row.get('item') or {}).get('category') != TOOLBOX_CATEGORY:
             continue  # content items and untyped tags never count as boxes
         if row.get('is_active') is not True:
             continue
-        item_id = row.get('item_id')
-        if not item_id:
-            return dict(unable='A detected toolbox tag has no item identity')
+        presence = str(row.get('presence_status') or '').strip().upper()
+        if presence == 'NOT_PRESENT':
+            continue  # removed box: the PDA scan did not detect it
+        tag = row.get('tag_id')
+        if presence != 'PRESENT':
+            return dict(unable=f'Toolbox tag {tag} has no known presence status')
+        label = ' '.join(str(row.get('box_label') or '').split())
+        if not label:
+            return dict(unable=f'Detected toolbox tag {tag} has no box label')
         seen = parse_ts(row.get('last_seen'))
         if seen is None or seen < since - tolerance:
-            return dict(unable=f'Toolbox {item_id} is marked detected but this scan did not refresh it (stale last_seen)')
-        label = (row.get('box_label') or '').strip() or None
-        if identities.setdefault(item_id, label) != label:
-            return dict(unable=f'Toolbox {item_id} has tags with different box labels')
-        if label is not None and labels.setdefault(label, item_id) != item_id:
-            return dict(unable=f'Two different toolboxes are labelled {label}')
-    return dict(count=len(identities), identities=sorted(identities))
+            return dict(unable=f'{label} is marked detected but this scan did not refresh it (stale last_seen)')
+        _, item_id = boxes.setdefault(label.casefold(), (label, row.get('item_id')))
+        if item_id != row.get('item_id'):
+            return dict(unable=f'{label} is bound to different toolbox items ({item_id}, {row.get("item_id")})')
+    return dict(count=len(boxes), identities=sorted(shown for shown, _ in boxes.values()))
 
 
 def compare(rfid_count, vision, batch_confirmed):
@@ -355,7 +364,7 @@ class RfidVerifier:
             self._result(location, UNABLE_TO_VERIFY, rfid['unable'] + '. ' + RESCAN)
             return
         self.log(dict(stage='rfid_settled', location_id=location, shelf_id=self.mapping[location], rfid_box_count=rfid['count'],
-                      toolbox_ids=rfid['identities'], batch=BATCH_HEURISTIC))
+                      box_labels=rfid['identities'], batch=BATCH_HEURISTIC))
         blocker = self.vision_blocker()
         if blocker:
             self._result(location, VERIFICATION_UNAVAILABLE, f'Vision unavailable: {blocker}.', rfid_count=rfid['count'])
@@ -581,7 +590,8 @@ def check_main():
         rows = reader.toolbox_tags(location)
         result = rfid_toolbox_count(rows, float('-inf'), 0)
         active = sum(1 for r in rows if r.get('is_active') is True)
-        print(f'{location} -> {shelf}: toolbox tags={len(rows)} active={active} ->',
+        present = sum(1 for r in rows if r.get('is_active') is True and str(r.get('presence_status') or '').upper() == 'PRESENT')
+        print(f'{location} -> {shelf}: toolbox tags={len(rows)} active={active} present={present} ->',
               f"RFID box count {result['count']} {result['identities']}" if 'count' in result else 'UNABLE: ' + result['unable'])
     print('GET requests:', reader.requests, '(no writes)')
     return 0 if verifier.confirmed else 1
