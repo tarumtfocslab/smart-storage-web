@@ -8,6 +8,7 @@ export function useAuthSession() {
   const [session, setSession] = useState(null);
   const [userProfile, setUserProfile] = useState(null);
   const [loading, setLoading] = useState(true);
+  const [isRecoveringPassword, setIsRecoveringPassword] = useState(false);
 
   const fetchProfile = useCallback(async (userId) => {
     const { data, error } = await supabase
@@ -25,7 +26,13 @@ export function useAuthSession() {
       setLoading(false);
     });
 
-    const { data: { subscription } } = supabase.auth.onAuthStateChange((_event, session) => {
+    const { data: { subscription } } = supabase.auth.onAuthStateChange((event, session) => {
+      if (event === 'PASSWORD_RECOVERY') {
+        setIsRecoveringPassword(true);
+      } else if (event === 'SIGNED_OUT') {
+        setIsRecoveringPassword(false);
+      }
+
       setSession(session);
       if (session?.user) fetchProfile(session.user.id);
       else setUserProfile(null);
@@ -40,6 +47,7 @@ export function useAuthSession() {
     let timer;
 
     const logoutDueToInactivity = async () => {
+      setIsRecoveringPassword(false);
       await supabase.auth.signOut();
       Swal.fire({
         icon: 'info',
@@ -65,5 +73,21 @@ export function useAuthSession() {
     };
   }, [session]);
 
-  return { session, userProfile, loading, refetchProfile: () => session?.user && fetchProfile(session.user.id) };
+  const completePasswordReset = useCallback(async (newPassword) => {
+    const { error } = await supabase.auth.updateUser({ password: newPassword });
+    if (!error) {
+      setIsRecoveringPassword(false);
+    }
+    return { error };
+  }, []);
+
+  return {
+    session,
+    userProfile,
+    loading,
+    isRecoveringPassword,
+    completePasswordReset,
+    cancelPasswordRecovery: () => setIsRecoveringPassword(false),
+    refetchProfile: () => session?.user && fetchProfile(session.user.id),
+  };
 }

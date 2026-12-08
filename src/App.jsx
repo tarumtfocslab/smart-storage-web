@@ -157,7 +157,15 @@ function TablePagination({ pager, pageSizeOptions = [5, 10, 25, 50] }) {
 }
 
 export default function App() {
-  const { session, userProfile, loading: authLoading, refetchProfile } = useAuthSession();
+  const {
+    session,
+    userProfile,
+    loading: authLoading,
+    isRecoveringPassword,
+    completePasswordReset,
+    cancelPasswordRecovery,
+    refetchProfile,
+  } = useAuthSession();
 
   const handleNewPendingDevice = useCallback((hardwareId) => {
     Toast.fire({
@@ -169,15 +177,15 @@ export default function App() {
 
   const store = useSmartStorageData(handleNewPendingDevice);
   useEffect(() => {
-    if (session && store.loadError) {
+    if (session && !isRecoveringPassword && store.loadError) {
       Swal.fire({ icon: 'error', title: 'RFID data could not be loaded', text: store.loadError });
     }
-  }, [session, store.loadError]);
+  }, [session, isRecoveringPassword, store.loadError]);
 
   const [system, setSystem] = useState('rfid'); // 'rfid' | 'vision'
   const [visionOpened, setVisionOpened] = useState(false);
   const [visionPage, setVisionPage] = useState('dashboard'); // 'dashboard' | 'cctv'
-  const vision = useVisionBridgeStatus(Boolean(session) && system === 'vision');
+  const vision = useVisionBridgeStatus(Boolean(session) && !isRecoveringPassword && system === 'vision');
 
   const handleVerificationAlert = useCallback((result) => {
     const options = quantityNotificationOptions(result);
@@ -189,7 +197,7 @@ export default function App() {
       Swal.fire({ icon: 'error', title: `Compartment ${result.location_id}`, text: result.message });
     }
   }, []);
-  const verification = useRfidVerification(Boolean(session) && system === 'rfid', handleVerificationAlert);
+  const verification = useRfidVerification(Boolean(session) && !isRecoveringPassword && system === 'rfid', handleVerificationAlert);
 
   const switchSystem = (next) => {
     setSystem(next);
@@ -266,7 +274,6 @@ export default function App() {
     [scopedBoxLabels]
   );
 
-  // Combined PDA list with validity status
   const pdaFleet = useMemo(() => {
     return store.deviceStatus.map((dev) => {
       const val = validityMap[dev.hardware_id];
@@ -334,8 +341,14 @@ export default function App() {
     );
   }
 
-  if (!session) {
-    return <AuthScreen />;
+  if (!session || isRecoveringPassword) {
+    return (
+      <AuthScreen
+        isRecoveringPassword={isRecoveringPassword}
+        onCompletePasswordReset={completePasswordReset}
+        onCancelRecovery={cancelPasswordRecovery}
+      />
+    );
   }
 
   const rootLocations = childrenByParent['__ROOT__'] || [];
@@ -357,7 +370,6 @@ export default function App() {
     return individualAssets.filter((a) => a.location_id && ids.has(a.location_id));
   };
 
-  // Group assets by box_label
   const groupAssetsByBox = (assets) => {
     const groups = {};
     assets.forEach((a) => {
@@ -684,14 +696,12 @@ export default function App() {
         )}
       </aside>
 
-      {/* Vision Validation dashboard */}
       {visionOpened && (
         <div className="vision-wrap" hidden={system !== 'vision'}>
           <VisionFrame status={vision.status} everOnline={vision.everOnline} onRetry={vision.retry} page={visionPage} />
         </div>
       )}
 
-      {/* Main Content */}
       <div className="main-wrap" hidden={system !== 'rfid'}>
         <header className="topbar">
           <div className="d-flex align-items-center gap-2">
@@ -721,7 +731,6 @@ export default function App() {
               exit={{ opacity: 0, y: -8 }}
               transition={{ duration: 0.22 }}
             >
-              {/* ================= DASHBOARD (BOX & TAG TRACEABILITY) ================= */}
               {tab === 'dashboard' && (
                 <>
                   <div className="mb-4">
@@ -851,7 +860,6 @@ export default function App() {
                 </>
               )}
 
-              {/* ================= STORAGE LOCATIONS ================= */}
               {tab === 'locations' && (
                 <>
                   <div className="d-flex justify-content-between align-items-center flex-wrap gap-3 mb-4">
@@ -979,7 +987,6 @@ export default function App() {
                 </>
               )}
 
-              {/* ================= PDA AUTH & VALIDITY ================= */}
               {tab === 'pda-auth' && (
                 <>
                   <div className="d-flex justify-content-between align-items-center flex-wrap gap-3 mb-4">
@@ -1069,7 +1076,6 @@ export default function App() {
                 </>
               )}
 
-              {/* ================= PRODUCTS & RFID ================= */}
               {tab === 'products' && (
                 <>
                   <div className="d-flex justify-content-between align-items-center flex-wrap gap-3 mb-4">
@@ -1183,7 +1189,6 @@ export default function App() {
                 </>
               )}
 
-              {/* ================= ACTIVITY & ANOMALIES ================= */}
               {tab === 'activity' && (
                 <>
                   <h2 className="fw-bold mb-1">Activity & Discrepancy Ledger</h2>
@@ -1240,7 +1245,6 @@ export default function App() {
                 </>
               )}
 
-              {/* ================= ACCOUNT PROFILE ================= */}
               {tab === 'account' && (
                 <AccountProfileTab
                   session={session}
@@ -1253,7 +1257,6 @@ export default function App() {
         </main>
       </div>
 
-      {/* Modal*/}
       <AnimatePresence>
         {inspectedRack && (
           <motion.div
@@ -1325,7 +1328,6 @@ export default function App() {
         )}
       </AnimatePresence>
 
-      {/* Modal with Searchable Dropdowns */}
       <AnimatePresence>
         {modal && (
           <motion.div
