@@ -1125,7 +1125,7 @@ class CameraServiceRequestHandler(BaseHTTPRequestHandler):
         if path in ('/esp32_camera_manager.js','/dashboard_pages.js'):
             data=(Path(__file__).resolve().parent.parent/path.lstrip('/')).read_bytes()
             self.send_response(200);self.send_header('Content-Type','application/javascript; charset=utf-8');self.end_headers();self.wfile.write(data);return
-        if path.rstrip('/') in ('/local-dashboard','/local-dashboard/cctv-configuration','/local-dashboard/esp32-cams'):
+        if path.rstrip('/') in ('/local-dashboard','/local-dashboard/cctv-configuration','/local-dashboard/settings','/local-dashboard/esp32-cams'):
             if self.client_address[0]!='127.0.0.1':
                 self._send_json(403,{'error':'Open this page on the bridge laptop'});return
             data=(Path(__file__).resolve().parent.parent/'index.html').read_bytes()
@@ -1231,7 +1231,7 @@ class CameraServiceRequestHandler(BaseHTTPRequestHandler):
         query = urllib.parse.parse_qs(parsed.query)
 
         # Same page as "/dashboard"; dashboard_pages.js links its CCTV page here when served by the bridge.
-        if path.rstrip("/") in ("/dashboard", "/ui", "/dashboard/cctv-configuration"):
+        if path.rstrip("/") in ("/dashboard", "/ui", "/dashboard/cctv-configuration", "/dashboard/settings", "/ui/cctv-configuration", "/ui/settings"):
             index_path = os.path.abspath(os.path.join(os.path.dirname(__file__), "..", "index.html"))
             html_content = None
             if os.path.isfile(index_path):

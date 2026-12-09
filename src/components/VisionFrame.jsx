@@ -2,12 +2,13 @@
 // The React app only checks that the bridge answers and shows its own /dashboard page in a frame.
 // It never reads or writes vision inventory, and it keeps no bridge data except "online/offline".
 import { useCallback, useEffect, useRef } from 'react';
-import { Boxes, Cctv, Play, RefreshCw, TriangleAlert } from 'lucide-react';
+import { Boxes, Cctv, Play, RefreshCw, Settings, TriangleAlert } from 'lucide-react';
 import { VISION_BRIDGE_URL, VISION_DASHBOARD_URL } from '../hooks/useVisionBridge';
 
 const VISION_NAV_ITEMS = [
-  { id: 'dashboard', label: 'Inventory', icon: Boxes, badge: 'EdgeNode' },
-  { id: 'cctv', label: 'CCTV setup', icon: Cctv, badge: 'Cameras' },
+  { id: 'dashboard', label: 'Inventory', icon: Boxes },
+  { id: 'cctv', label: 'CCTV Monitoring', icon: Cctv },
+  { id: 'settings', label: 'Settings', icon: Settings },
 ];
 
 function VisionStatusDot({ status }) {
@@ -28,12 +29,10 @@ export function VisionSidebarPanel({ status, onRetry, page = 'dashboard', onSele
             key={item.id}
             type="button"
             className={`nav-item-btn ${active ? 'active' : ''}`}
+            aria-current={active ? 'page' : undefined}
             onClick={() => onSelectPage?.(item.id)}
           >
             <span className="d-flex align-items-center gap-2"><Icon size={17} /> {item.label}</span>
-            <span className={`badge rounded-pill ${active ? 'bg-primary' : 'bg-light text-secondary'}`}>
-              {item.badge}
-            </span>
           </button>
         );
       })}

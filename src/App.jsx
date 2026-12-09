@@ -185,7 +185,7 @@ export default function App() {
 
   const [system, setSystem] = useState('rfid'); // 'rfid' | 'vision'
   const [visionOpened, setVisionOpened] = useState(false);
-  const [visionPage, setVisionPage] = useState('dashboard'); // 'dashboard' | 'cctv'
+  const [visionPage, setVisionPage] = useState('dashboard'); // 'dashboard' | 'cctv' | 'settings'
   const vision = useVisionBridgeStatus(Boolean(session) && !isRecoveringPassword && system === 'vision');
 
   const handleVerificationAlert = useCallback((result) => {
