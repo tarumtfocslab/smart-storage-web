@@ -6,7 +6,7 @@ import {
   LayoutDashboard, Warehouse, Layers, Package, Activity, ShieldCheck,
   ShieldAlert, Plus, RefreshCw, Tag, X, Search, Wifi, Lock, Unlock,
   CheckCircle2, XCircle, MapPin, Box, Pencil, Trash2, Camera, UserCircle,
-  ChevronLeft, ChevronRight
+  ChevronLeft, ChevronRight, Filter, RotateCcw
 } from 'lucide-react';
 import { supabase } from './supabaseClient';
 import { useSmartStorageData } from './hooks/useSmartStorageData';
@@ -210,12 +210,21 @@ export default function App() {
   const [assetFilter, setAssetFilter] = useState('all'); // 'all' | 'present' | 'not_present' | 'unassigned'
   const [catalogView, setCatalogView] = useState('assets'); // 'assets' | 'skus'
   const [pdaFilter, setPdaFilter] = useState('all'); // 'all' | 'pending' | 'approved'
+
+  const [activitySearch, setActivitySearch] = useState('');
+  const [activityCategory, setActivityCategory] = useState('all'); // 'all' | 'missing' | 'normal'
+  const [activityEventFilter, setActivityEventFilter] = useState('all');
+  const [activityLocationFilter, setActivityLocationFilter] = useState('all');
+  const [activityDateFrom, setActivityDateFrom] = useState('');
+  const [activityDateTo, setActivityDateTo] = useState('');
+
   const [inspectedRack, setInspectedRack] = useState(null);
-  const [modal, setModal] = useState(null); // 'item' | 'tag' | 'location' | 'edit_location'
+  const [modal, setModal] = useState(null); // 'item' | 'edit_item' | 'tag' | 'location' | 'edit_location'
   const [form, setForm] = useState({});
 
   const itemMap = useMemo(() => Object.fromEntries(store.items.map((i) => [i.item_id, i])), [store.items]);
   const locMap = useMemo(() => Object.fromEntries(store.locations.map((l) => [l.location_id, l])), [store.locations]);
+  const tagMap = useMemo(() => Object.fromEntries(store.tags.map((t) => [t.tag_id, t])), [store.tags]);
   const validityMap = useMemo(() => Object.fromEntries(store.deviceValidity.map((d) => [d.hardware_id, d])), [store.deviceValidity]);
 
   const latestTxByTag = useMemo(() => {
@@ -312,11 +321,152 @@ export default function App() {
     return store.items.filter((i) => `${i.item_id} ${i.name} ${i.category || ''}`.toLowerCase().includes(q));
   }, [store.items, search]);
 
+  const getDescendantLocationIds = useCallback((rootId) => {
+    const normRoot = String(rootId || '').trim().toUpperCase();
+    if (!normRoot) return new Set();
+
+    const matchedIds = new Set([normRoot]);
+    const queue = [normRoot];
+
+    while (queue.length > 0) {
+      const current = queue.shift();
+      store.locations.forEach((loc) => {
+        const locId = String(loc.location_id || '').trim().toUpperCase();
+        const parentId = String(loc.parent_location_id || '').trim().toUpperCase();
+        if (parentId === current && !matchedIds.has(locId)) {
+          matchedIds.add(locId);
+          queue.push(locId);
+        }
+      });
+    }
+    return matchedIds;
+  }, [store.locations]);
+
+  // Activity Ledger distinct options & filtered records
+  const activityEventTypes = useMemo(() => {
+    return [...new Set(store.transactions.map((tx) => tx.event_type).filter(Boolean))].sort();
+  }, [store.transactions]);
+
+  const activityLocations = useMemo(() => {
+    const seen = new Map();
+
+    store.locations.forEach((l) => {
+      const normId = String(l.location_id || '').trim().toUpperCase();
+      if (normId && !seen.has(normId)) {
+        seen.set(normId, `${String(l.location_id).trim()} — ${l.location_name}`);
+      }
+    });
+
+    store.transactions.forEach((tx) => {
+      const rawId = tx.location_id || (tx.tag_id ? tagMap[tx.tag_id]?.location_id : null);
+      const normId = String(rawId || '').trim().toUpperCase();
+      if (normId && !seen.has(normId)) {
+        seen.set(normId, String(rawId).trim());
+      }
+    });
+
+    return [...seen.entries()]
+      .sort(([a], [b]) => a.localeCompare(b))
+      .map(([id, label]) => ({ id, label }));
+  }, [store.locations, store.transactions, tagMap]);
+
+  const missingTxCount = useMemo(
+    () => store.transactions.filter((tx) => (tx.event_type || '').toUpperCase().includes('MISSING')).length,
+    [store.transactions]
+  );
+
+  const filteredTransactions = useMemo(() => {
+    const q = activitySearch.trim().toLowerCase();
+    const fromTime = activityDateFrom ? new Date(`${activityDateFrom}T00:00:00`).getTime() : null;
+    const toTime = activityDateTo ? new Date(`${activityDateTo}T23:59:59.999`).getTime() : null;
+    const allowedLocationIds =
+      activityLocationFilter !== 'all' ? getDescendantLocationIds(activityLocationFilter) : null;
+
+    return store.transactions.filter((tx) => {
+      const eventUpper = (tx.event_type || '').toUpperCase();
+      const isMissing = eventUpper.includes('MISSING');
+
+      if (activityCategory === 'missing' && !isMissing) return false;
+      if (activityCategory === 'normal' && isMissing) return false;
+
+      if (activityEventFilter !== 'all' && tx.event_type !== activityEventFilter) return false;
+
+      if (allowedLocationIds) {
+        const txLocId = String(
+          tx.location_id || (tx.tag_id ? tagMap[tx.tag_id]?.location_id : '') || ''
+        )
+          .trim()
+          .toUpperCase();
+        if (!txLocId || !allowedLocationIds.has(txLocId)) return false;
+      }
+
+      if (fromTime || toTime) {
+        const ts = tx.timestamp ? new Date(tx.timestamp).getTime() : null;
+        if (!ts) return false;
+        if (fromTime && ts < fromTime) return false;
+        if (toTime && ts > toTime) return false;
+      }
+
+      if (q) {
+        const tag = tx.tag_id ? tagMap[tx.tag_id] : null;
+        const item = tag?.item_id ? itemMap[tag.item_id] : null;
+        const effectiveLocId = tx.location_id || tag?.location_id;
+        const loc = effectiveLocId ? locMap[effectiveLocId] : null;
+        const haystack = [
+          tx.tag_id,
+          tx.event_type,
+          effectiveLocId,
+          loc?.location_name,
+          tag?.box_label,
+          tag?.item_id,
+          item?.name,
+        ]
+          .filter(Boolean)
+          .join(' ')
+          .toLowerCase();
+        if (!haystack.includes(q)) return false;
+      }
+
+      return true;
+    });
+  }, [
+    store.transactions,
+    activitySearch,
+    activityCategory,
+    activityEventFilter,
+    activityLocationFilter,
+    activityDateFrom,
+    activityDateTo,
+    getDescendantLocationIds,
+    tagMap,
+    itemMap,
+    locMap,
+  ]);
+
+  const hasActiveActivityFilters = Boolean(
+    activitySearch.trim() ||
+    activityCategory !== 'all' ||
+    activityEventFilter !== 'all' ||
+    activityLocationFilter !== 'all' ||
+    activityDateFrom ||
+    activityDateTo
+  );
+
   const dashboardAssetsPager = usePagination(filteredDashboardAssets, 10);
   const pdaPager = usePagination(filteredPdaFleet, 10);
   const catalogAssetsPager = usePagination(filteredCatalogAssets, 10);
   const skusPager = usePagination(filteredSkus, 10);
-  const transactionsPager = usePagination(store.transactions, 10);
+  const transactionsPager = usePagination(filteredTransactions, 10);
+
+  const resetActivityFilters = () => {
+    setActivitySearch('');
+    setActivityCategory('all');
+    setActivityEventFilter('all');
+    setActivityLocationFilter('all');
+    setActivityDateFrom('');
+    setActivityDateTo('');
+    transactionsPager.resetPage();
+  };
 
   const itemOptions = useMemo(() => store.items.map((i) => ({ value: i.item_id, label: `${i.item_id} — ${i.name}` })), [store.items]);
   const locationOptions = useMemo(() => store.locations.map((l) => ({ value: l.location_id, label: `${l.location_id} — ${l.location_name} (${l.location_type})` })), [store.locations]);
@@ -413,6 +563,15 @@ export default function App() {
       if (error) Swal.fire('Error', error.message, 'error');
       else Toast.fire({ icon: 'info', title: `PDA ${dev.hardware_id} locked.` });
     }
+  };
+
+  const openEditItemModal = (item) => {
+    setForm({
+      item_id: item.item_id,
+      name: item.name || '',
+      category: item.category || '',
+    });
+    setModal('edit_item');
   };
 
   const handleDeleteProduct = async (item) => {
@@ -532,7 +691,26 @@ export default function App() {
     e.preventDefault();
     let res;
     if (modal === 'item') {
-      res = await store.addItem({ item_id: form.item_id, name: form.name, category: form.category });
+      res = await store.addItem({
+        item_id: (form.item_id || '').trim(),
+        name: (form.name || '').trim(),
+        category: (form.category || '').trim(),
+      });
+    } else if (modal === 'edit_item') {
+      const updates = {
+        name: (form.name || '').trim(),
+        category: (form.category || '').trim(),
+      };
+      if (store.updateItem) {
+        res = await store.updateItem(form.item_id, updates);
+      } else {
+        const { error } = await supabase
+          .from('item')
+          .update(updates)
+          .eq('item_id', form.item_id);
+        if (!error && store.refreshAll) await store.refreshAll();
+        res = { error };
+      }
     } else if (modal === 'tag') {
       const finalBoxLabel =
         form.box_label === '__NEW__'
@@ -1203,7 +1381,7 @@ export default function App() {
                                 <th>Category</th>
                                 <th>Tagged Units</th>
                                 <th>Present / Total</th>
-                                <th className="text-end">Delete</th>
+                                <th className="text-end">Actions</th>
                               </tr>
                             </thead>
                             <tbody>
@@ -1218,13 +1396,22 @@ export default function App() {
                                     <td>{matching.length} tag(s)</td>
                                     <td><strong>{present} / {matching.length}</strong></td>
                                     <td className="text-end">
-                                      <button
-                                        className="btn btn-sm btn-light border text-danger rounded-3"
-                                        title={`Delete ${item.name}`}
-                                        onClick={() => handleDeleteProduct(item)}
-                                      >
-                                        <Trash2 size={13} />
-                                      </button>
+                                      <div className="d-inline-flex gap-1">
+                                        <button
+                                          className="btn btn-sm btn-light border rounded-3"
+                                          title={`Edit ${item.name}`}
+                                          onClick={() => openEditItemModal(item)}
+                                        >
+                                          <Pencil size={13} />
+                                        </button>
+                                        <button
+                                          className="btn btn-sm btn-light border text-danger rounded-3"
+                                          title={`Delete ${item.name}`}
+                                          onClick={() => handleDeleteProduct(item)}
+                                        >
+                                          <Trash2 size={13} />
+                                        </button>
+                                      </div>
                                     </td>
                                   </tr>
                                 );
@@ -1244,28 +1431,205 @@ export default function App() {
 
               {tab === 'activity' && (
                 <>
-                  <h2 className="fw-bold mb-1">Activity Ledger</h2>
-                  <p className="text-muted mb-4">Live RFID audit trail of inventory movements.</p>
+                  <div className="d-flex justify-content-between align-items-center flex-wrap gap-3 mb-4">
+                    <div>
+                      <h2 className="fw-bold mb-1">Activity Ledger</h2>
+                      <p className="text-muted mb-0">Live RFID audit trail of inventory movements.</p>
+                    </div>
+                    <div className="btn-group btn-group-sm">
+                      {[
+                        { id: 'all', label: `All Events (${store.transactions.length})` },
+                        { id: 'normal', label: `Standard (${store.transactions.length - missingTxCount})` },
+                        { id: 'missing', label: `Missing Alerts (${missingTxCount})` },
+                      ].map((pill) => (
+                        <button
+                          key={pill.id}
+                          className={`btn ${activityCategory === pill.id ? 'btn-primary' : 'btn-outline-secondary'}`}
+                          onClick={() => {
+                            setActivityCategory(pill.id);
+                            transactionsPager.resetPage();
+                          }}
+                        >
+                          {pill.label}
+                        </button>
+                      ))}
+                    </div>
+                  </div>
+
                   <div className="modern-card">
-                    <h5 className="fw-bold mb-3">Inventory Transactions</h5>
+                    <div className="d-flex justify-content-between align-items-center flex-wrap gap-2 mb-3">
+                      <h5 className="fw-bold mb-0 d-flex align-items-center gap-2">
+                        Inventory Transactions
+                        <span className="badge bg-light text-secondary border fw-normal">
+                          {filteredTransactions.length} of {store.transactions.length}
+                        </span>
+                      </h5>
+                      {hasActiveActivityFilters && (
+                        <button
+                          className="btn btn-sm btn-outline-secondary rounded-3 d-flex align-items-center gap-1"
+                          onClick={resetActivityFilters}
+                        >
+                          <RotateCcw size={13} /> Reset Filters
+                        </button>
+                      )}
+                    </div>
+
+                    {/* Filter Bar */}
+                    <div className="row g-2 mb-3 p-3 rounded-4 bg-light border">
+                      <div className="col-md-4">
+                        <label className="form-label small fw-semibold text-muted mb-1">Search Tag, Product, or Box</label>
+                        <div className="input-group input-group-sm">
+                          <span className="input-group-text bg-white"><Search size={14} /></span>
+                          <input
+                            className="form-control bg-white"
+                            placeholder="EPC, item name, box label..."
+                            value={activitySearch}
+                            onChange={(e) => {
+                              setActivitySearch(e.target.value);
+                              transactionsPager.resetPage();
+                            }}
+                          />
+                          {activitySearch && (
+                            <button
+                              type="button"
+                              className="btn btn-outline-secondary bg-white border-start-0"
+                              onClick={() => {
+                                setActivitySearch('');
+                                transactionsPager.resetPage();
+                              }}
+                            >
+                              <X size={13} />
+                            </button>
+                          )}
+                        </div>
+                      </div>
+
+                      <div className="col-sm-6 col-md-2">
+                        <label className="form-label small fw-semibold text-muted mb-1">
+                          <Filter size={11} className="me-1" />Event Type
+                        </label>
+                        <select
+                          className="form-select form-select-sm bg-white"
+                          value={activityEventFilter}
+                          onChange={(e) => {
+                            setActivityEventFilter(e.target.value);
+                            transactionsPager.resetPage();
+                          }}
+                        >
+                          <option value="all">All Event Types</option>
+                          {activityEventTypes.map((ev) => (
+                            <option key={ev} value={ev}>{ev}</option>
+                          ))}
+                        </select>
+                      </div>
+
+                      <div className="col-sm-6 col-md-2">
+                        <label className="form-label small fw-semibold text-muted mb-1">
+                          <MapPin size={11} className="me-1" />Location
+                        </label>
+                        <select
+                          className="form-select form-select-sm bg-white"
+                          value={activityLocationFilter}
+                          onChange={(e) => {
+                            setActivityLocationFilter(e.target.value);
+                            transactionsPager.resetPage();
+                          }}
+                        >
+                          <option value="all">All Locations</option>
+                          {activityLocations.map((loc) => (
+                            <option key={loc.id} value={loc.id}>{loc.label}</option>
+                          ))}
+                        </select>
+                      </div>
+
+                      <div className="col-6 col-md-2">
+                        <label className="form-label small fw-semibold text-muted mb-1">From Date</label>
+                        <input
+                          type="date"
+                          className="form-control form-control-sm bg-white"
+                          value={activityDateFrom}
+                          onChange={(e) => {
+                            setActivityDateFrom(e.target.value);
+                            transactionsPager.resetPage();
+                          }}
+                        />
+                      </div>
+
+                      <div className="col-6 col-md-2">
+                        <label className="form-label small fw-semibold text-muted mb-1">To Date</label>
+                        <input
+                          type="date"
+                          className="form-control form-control-sm bg-white"
+                          value={activityDateTo}
+                          onChange={(e) => {
+                            setActivityDateTo(e.target.value);
+                            transactionsPager.resetPage();
+                          }}
+                        />
+                      </div>
+                    </div>
+
                     <div className="table-responsive">
                       <table className="table table-hover align-middle mb-0">
-                        <thead className="table-light"><tr><th>Timestamp</th><th>Action</th><th>Location</th><th>RFID Tag</th></tr></thead>
+                        <thead className="table-light">
+                          <tr>
+                            <th>Timestamp</th>
+                            <th>Action</th>
+                            <th>Location</th>
+                            <th>RFID Tag</th>
+                            <th>Product / Box</th>
+                          </tr>
+                        </thead>
                         <tbody>
-                          {transactionsPager.paginatedItems.map((tx) => (
-                            <tr key={tx.transaction_id}>
-                              <td>{new Date(tx.timestamp).toLocaleString()}</td>
-                              <td>
-                                <span className={`badge ${tx.event_type?.includes('MISSING') ? 'bg-danger-subtle text-danger' : 'bg-primary-subtle text-primary'}`}>
-                                  {tx.event_type}
-                                </span>
+                          {transactionsPager.paginatedItems.map((tx) => {
+                            const tag = tx.tag_id ? tagMap[tx.tag_id] : null;
+                            const item = tag?.item_id ? itemMap[tag.item_id] : null;
+                            const effectiveLocId = tx.location_id || tag?.location_id;
+                            const loc = effectiveLocId ? locMap[effectiveLocId] : null;
+                            return (
+                              <tr key={tx.transaction_id}>
+                                <td>{new Date(tx.timestamp).toLocaleString()}</td>
+                                <td>
+                                  <span className={`badge ${tx.event_type?.includes('MISSING') ? 'bg-danger-subtle text-danger' : 'bg-primary-subtle text-primary'}`}>
+                                    {tx.event_type}
+                                  </span>
+                                </td>
+                                <td>
+                                  {effectiveLocId ? (
+                                    <div>
+                                      <span className="mono fw-semibold">{effectiveLocId}</span>
+                                      {loc?.location_name && (
+                                        <div className="small text-muted">{loc.location_name}</div>
+                                      )}
+                                    </div>
+                                  ) : '—'}
+                                </td>
+                                <td className="mono">{tx.tag_id || '—'}</td>
+                                <td>
+                                  {item || tag?.box_label ? (
+                                    <div className="d-flex flex-column gap-1">
+                                      {item && <span className="fw-semibold small">{item.name}</span>}
+                                      {tag?.box_label && (
+                                        <span className="badge bg-primary-subtle text-primary align-self-start">
+                                          <Box size={10} className="me-1" />{tag.box_label}
+                                        </span>
+                                      )}
+                                    </div>
+                                  ) : (
+                                    <span className="text-muted small">—</span>
+                                  )}
+                                </td>
+                              </tr>
+                            );
+                          })}
+                          {filteredTransactions.length === 0 && (
+                            <tr>
+                              <td colSpan="5" className="text-center py-4 text-muted">
+                                {hasActiveActivityFilters
+                                  ? 'No inventory transactions match your current filters.'
+                                  : 'No inventory transactions recorded yet.'}
                               </td>
-                              <td className="mono">{tx.location_id || '—'}</td>
-                              <td className="mono">{tx.tag_id || '—'}</td>
                             </tr>
-                          ))}
-                          {store.transactions.length === 0 && (
-                            <tr><td colSpan="4" className="text-center py-4 text-muted">No inventory transactions recorded yet.</td></tr>
                           )}
                         </tbody>
                       </table>
@@ -1379,6 +1743,7 @@ export default function App() {
               <div className="d-flex justify-content-between align-items-center mb-3">
                 <h5 className="fw-bold mb-0">
                   {modal === 'item' && 'Register New Product Type'}
+                  {modal === 'edit_item' && 'Edit Product Details'}
                   {modal === 'tag' && 'Bind / Update RFID Tag'}
                   {modal === 'location' && `Add ${form.location_type ? form.location_type.charAt(0).toUpperCase() + form.location_type.slice(1) : 'Location'}`}
                   {modal === 'edit_location' && `Edit ${form.location_type ? form.location_type.charAt(0).toUpperCase() + form.location_type.slice(1) : 'Location'} Name`}
@@ -1393,6 +1758,34 @@ export default function App() {
                   <div className="mb-3"><label className="form-label fw-semibold small">Item ID (SKU)</label><input className="form-control" required value={form.item_id || ''} onChange={(e) => setForm({ ...form, item_id: e.target.value })} /></div>
                   <div className="mb-3"><label className="form-label fw-semibold small">Product Name</label><input className="form-control" required value={form.name || ''} onChange={(e) => setForm({ ...form, name: e.target.value })} /></div>
                   <div className="mb-3"><label className="form-label fw-semibold small">Category</label><input className="form-control" required value={form.category || ''} onChange={(e) => setForm({ ...form, category: e.target.value })} /></div>
+                </>
+              )}
+
+              {modal === 'edit_item' && (
+                <>
+                  <div className="mb-3">
+                    <label className="form-label fw-semibold small">Item ID (SKU)</label>
+                    <input className="form-control mono bg-light text-muted" readOnly value={form.item_id || ''} />
+                  </div>
+                  <div className="mb-3">
+                    <label className="form-label fw-semibold small">Product Name</label>
+                    <input
+                      className="form-control"
+                      required
+                      autoFocus
+                      value={form.name || ''}
+                      onChange={(e) => setForm({ ...form, name: e.target.value })}
+                    />
+                  </div>
+                  <div className="mb-3">
+                    <label className="form-label fw-semibold small">Category</label>
+                    <input
+                      className="form-control"
+                      required
+                      value={form.category || ''}
+                      onChange={(e) => setForm({ ...form, category: e.target.value })}
+                    />
+                  </div>
                 </>
               )}
 
