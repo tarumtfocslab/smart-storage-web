@@ -5647,11 +5647,14 @@ Runs automatically with the bridge, even with this page closed. "Tracker" is the
         const slots = (kind==='verified' || kind==='range') && Array.isArray(runtime.baseline?.slots) && runtime.baseline.slots.length===5 ? runtime.baseline.slots : null;
         const slotState = i => { const v = slots ? slots[i] : null; return v===1 ? 'occupied' : v===0 ? 'empty' : 'unknown'; };
         const slotNames = ['F1','M1','M2','B1','B2'];
-        const bar = slots
-          ? slotNames.map((label,i) => `<span class="inv-seg" data-slot-state="${slotState(i)}" title="${label}: ${slotState(i)}"></span>`).join('')
-          : Array.from({length:maxQty}, () => '<span class="inv-seg" data-slot-state="unknown"></span>').join('');
+        // Exact verified counts show capacity; range and unverified bars retain their existing states.
+        const bar = kind==='verified'
+          ? Array.from({length:maxQty}, (_,i) => `<span class="inv-seg" data-slot-state="${i < view.quantity ? 'occupied' : 'empty'}"></span>`).join('')
+          : slots
+            ? slotNames.map((label,i) => `<span class="inv-seg" data-slot-state="${slotState(i)}" title="${label}: ${slotState(i)}"></span>`).join('')
+            : Array.from({length:maxQty}, () => '<span class="inv-seg" data-slot-state="unknown"></span>').join('');
         const occupied = slots ? slots.filter(v => v===1).length : null, unknown = slots ? slots.filter(v => v!==0 && v!==1).length : maxQty;
-        const barLabel = slots ? `Occupancy: ${occupied} occupied, ${unknown} unknown, of ${slots.length} slots` : 'Occupancy unknown: no verified slot reading';
+        const barLabel = kind==='verified' ? `Capacity: ${view.quantity} of ${maxQty} boxes` : slots ? `Occupancy: ${occupied} occupied, ${unknown} unknown, of ${slots.length} slots` : 'Occupancy unknown: no verified slot reading';
         const cell = i => `<li data-slot-state="${slotState(i)}"><b>${slotNames[i]}</b><span>${{occupied:'Occupied',empty:'Empty',unknown:'Unknown'}[slotState(i)]}</span></li>`;
         const cameraHealth = inventoryCameraHealth(comp);
         const mqttCount = Number(comp.mqtt_cameras_online);
