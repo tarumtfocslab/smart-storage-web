@@ -25,6 +25,7 @@
     /* Keep shared control dependencies mounted, but show only the requested page. */
     html[data-dashboard-page="dashboard"] [data-dashboard-view]:not([data-dashboard-view="dashboard"]),
     html[data-dashboard-page="cctv"] [data-dashboard-view]:not([data-dashboard-view="cctv"]),
+    html[data-dashboard-page="settings"] [data-dashboard-view]:not([data-dashboard-view="settings"]),
     [data-dashboard-view][hidden] { display: none !important; }
     .dashboard-nav { display:flex;flex-wrap:wrap;gap:8px;margin:16px 0; }
     .dashboard-nav a { text-decoration:none; }
@@ -2153,6 +2154,249 @@
     .vision-page-entering {
       animation: vision-page-enter 220ms cubic-bezier(0.22, 1, 0.36, 1);
     }
+    /* ---- Settings tabs (presentation only) ---- */
+    .settings-tabs {display:flex;flex-wrap:wrap;gap:4px;margin:0 0 20px;padding:4px;border:1px solid var(--border);border-radius:12px;background:var(--surface);width:fit-content;max-width:100%;}
+    .settings-tab {appearance:none;border:0;background:transparent;color:var(--text-secondary);font:inherit;font-size:14px;font-weight:500;padding:8px 16px;border-radius:8px;cursor:pointer;}
+    .settings-tab:hover {color:var(--text);background:var(--surface-card);}
+    .settings-tab[aria-selected="true"] {background:var(--primary-soft,var(--surface-card));color:var(--primary);font-weight:600;box-shadow:inset 0 0 0 1px var(--primary);}
+    .settings-tab:focus-visible {outline:2px solid var(--primary);outline-offset:2px;}
+    [data-settings-panel][hidden] {display:none !important;}
+    .settings-panel {margin-top:0;}
+    .settings-status-grid {display:grid;grid-template-columns:repeat(auto-fit,minmax(180px,1fr));gap:12px;margin-bottom:20px;}
+    .settings-status-card {display:flex;flex-direction:column;gap:4px;padding:14px 16px;border:1px solid var(--border);border-left:4px solid var(--border);border-radius:10px;background:var(--surface-card);min-width:0;}
+    .settings-status-card[data-tone="good"] {border-left-color:var(--success);}
+    .settings-status-card[data-tone="bad"] {border-left-color:var(--danger);}
+    .settings-status-card[data-tone="warn"] {border-left-color:var(--warning);}
+    .settings-status-label {font-size:12px;font-weight:600;text-transform:uppercase;letter-spacing:.04em;color:var(--text-muted);}
+    .settings-status-card strong {font-size:16px;color:var(--text);}
+    .settings-status-card small {font-size:12px;color:var(--text-muted);overflow-wrap:anywhere;}
+    .settings-block {padding:16px;border:1px solid var(--border);border-radius:10px;background:var(--surface);display:flex;flex-direction:column;gap:10px;margin-top:16px;}
+    .settings-block-title {font-size:14px;font-weight:600;color:var(--text);}
+    .settings-label {font-size:13px;font-weight:500;color:var(--text-secondary);}
+    .settings-inline {display:flex;flex-wrap:wrap;align-items:center;gap:8px;}
+    .settings-inline a.btn-action {text-decoration:none;}
+    .settings-url-input {flex:1 1 260px;max-width:400px;}
+    .settings-note {font-size:12px;color:var(--text-muted);}
+    .settings-details > summary {cursor:pointer;font-size:13px;color:var(--text-secondary);}
+    .settings-details[open] > summary {margin-bottom:6px;}
+    .settings-details p {font-size:12px;color:var(--text-muted);overflow-wrap:anywhere;}
+    .settings-panel .model-settings {display:grid;grid-template-columns:repeat(auto-fit,minmax(280px,1fr));gap:16px;}
+    .settings-model-card {display:flex;flex-direction:column;gap:12px;padding:16px;border:1px solid var(--border);border-radius:10px;background:var(--surface-card);min-width:0;}
+    .settings-model-head {display:flex;justify-content:space-between;align-items:center;gap:8px;}
+    .settings-model-head h3 {font-size:15px;font-weight:600;color:var(--text);}
+    .settings-model-facts {display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:8px;}
+    .settings-model-facts dt {font-size:11px;color:var(--text-muted);}
+    .settings-model-facts dd {font-size:13px;font-weight:500;color:var(--text);font-family:var(--font-mono);overflow-wrap:anywhere;}
+    .settings-model-card .model-url-field {display:flex;flex-direction:column;gap:4px;}
+    .settings-model-card .model-url-field input {width:100%;}
+    /* CCTV calibration workspace */
+    .calib-source-note {display:grid;grid-template-columns:repeat(auto-fit,minmax(240px,1fr));gap:8px;margin-bottom:16px;}
+    .calib-source-note p {padding:10px 12px;border:1px dashed var(--border);border-radius:8px;font-size:12px;color:var(--text-muted);}
+    .calib-source-note strong {display:block;font-size:13px;color:var(--text);margin-bottom:2px;}
+    .calib-steps {list-style:none;display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:8px;margin:16px 0;}
+    .calib-steps li {display:grid;grid-template-columns:auto 1fr;column-gap:8px;align-items:center;padding:8px 10px;border:1px solid var(--border);border-radius:8px;background:var(--surface-card);}
+    .calib-steps li > span {grid-row:span 2;display:inline-grid;place-items:center;width:24px;height:24px;border-radius:50%;background:var(--primary);color:#fff;font-size:12px;font-weight:600;}
+    .calib-steps strong {font-size:13px;color:var(--text);}
+    .calib-steps small {font-size:11px;color:var(--text-muted);}
+    .calib-workspace {display:grid;grid-template-columns:minmax(200px,240px) minmax(0,1fr);gap:16px;align-items:start;}
+    .calib-side {display:flex;flex-direction:column;gap:12px;padding:14px;border:1px solid var(--border);border-radius:10px;background:var(--surface-card);}
+    .calib-side .cctv-toolbar-field {display:flex;flex-direction:column;gap:4px;}
+    .calib-side-actions {display:flex;flex-direction:column;gap:8px;}
+    .calib-side-actions .btn-action {width:100%;justify-content:center;}
+    #cctvSingleView.calib-main {display:flex;flex-direction:column;gap:12px;min-width:0;}
+    #cctvSingleView.calib-main[hidden] {display:none;}
+    .calib-pose .cctv-status-row {display:flex;flex-wrap:wrap;gap:8px;align-items:center;margin-bottom:8px;}
+    /* No camera chosen yet: hide the large empty feed; the source text already says what to do. */
+    #cctvCameraManagerPanel:has(#cctvCameraPicker option[value=""]:checked) #cctvTestContainer {display:none !important;}
+    @media(max-width:900px) {.calib-workspace {grid-template-columns:minmax(0,1fr);}.calib-steps {grid-template-columns:repeat(2,minmax(0,1fr));}.settings-model-facts {grid-template-columns:minmax(0,1fr) minmax(0,1fr);}}
+    /* ESP32 compartment workspace */
+    .esp32-shelf-picker {display:grid;grid-template-columns:repeat(auto-fit,minmax(200px,1fr));gap:12px;margin-bottom:8px;}
+    .esp32-shelf-card {appearance:none;font:inherit;text-align:left;display:flex;flex-direction:column;gap:4px;padding:12px 14px;border:1px solid var(--border);border-radius:10px;background:var(--surface-card);color:var(--text);cursor:pointer;}
+    .esp32-shelf-card:hover {border-color:var(--primary);}
+    .esp32-shelf-card[aria-pressed="true"] {border-color:var(--primary);box-shadow:inset 0 0 0 1px var(--primary);background:var(--primary-soft,var(--surface-card));}
+    .esp32-shelf-card:focus-visible {outline:2px solid var(--primary);outline-offset:2px;}
+    .esp32-shelf-name {font-size:14px;font-weight:600;margin-bottom:2px;}
+    .esp32-shelf-row {display:flex;justify-content:space-between;gap:8px;font-size:12px;color:var(--text-muted);}
+    .esp32-shelf-row b, .esp32-slot-list li[data-slot-state] span {font-weight:600;}
+    .esp32-shelf-row b[data-tone="good"] {color:var(--success);}
+    .esp32-shelf-row b[data-tone="bad"] {color:var(--danger);}
+    .esp32-shelf-row b[data-tone="warn"] {color:var(--warning);}
+    .esp32-shelf-row b[data-tone="unknown"] {color:var(--text-muted);}
+    .esp32-status-key {margin-bottom:16px;}
+    .esp32-slot-strip {margin-top:12px;}
+    .esp32-slot-title {font-size:12px;color:var(--text-muted);margin-bottom:6px;}
+    .esp32-slot-list {list-style:none;display:grid;grid-template-columns:repeat(5,minmax(0,1fr));gap:6px;}
+    .esp32-slot-list li {display:flex;flex-direction:column;align-items:center;gap:2px;padding:8px 4px;border:1px solid var(--border);border-radius:8px;font-size:12px;background:var(--surface-card);}
+    .esp32-slot-list li b {font-family:var(--font-mono);font-size:13px;}
+    .esp32-slot-list li[data-slot-state="occupied"] {border-color:var(--success);background:var(--success-bg);}
+    .esp32-slot-list li[data-slot-state="occupied"] span {color:var(--success);}
+    .esp32-slot-list li[data-slot-state="empty"] span {color:var(--text-secondary);}
+    .esp32-slot-list li[data-slot-state="unknown"] {border-style:dashed;}
+    .esp32-slot-list li[data-slot-state="unknown"] span {color:var(--text-muted);}
+    .settings-control-card {display:flex;flex-direction:column;gap:12px;padding:16px;border:1px solid var(--border);border-radius:10px;background:var(--surface-card);}
+    .settings-control-card h3 {font-size:14px;font-weight:600;color:var(--text);}
+    /* ---- Inventory (compact cards; details in a side drawer) ---- */
+    .page-head-meta {display:flex;flex-wrap:wrap;align-items:center;gap:8px;margin-top:6px;}
+    .page-head-meta .brand-subtitle {margin-top:0;}
+    .inv-head-tools {display:flex;align-items:center;gap:8px;position:relative;}
+    .inv-head-tools #liveBadge {font-size:12px;}
+    .inv-help > summary {list-style:none;cursor:pointer;font-size:12px;font-weight:500;color:var(--primary);text-decoration:underline;text-underline-offset:2px;}
+    .inv-help > summary::-webkit-details-marker {display:none;}
+    .inv-help-panel {position:absolute;z-index:20;top:calc(100% + 6px);left:0;width:min(420px,calc(100vw - 48px));padding:12px 14px;border:1px solid var(--border);border-radius:10px;background:var(--surface);box-shadow:0 8px 24px rgba(15,23,42,.12);font-size:13px;color:var(--text-secondary);display:flex;flex-direction:column;gap:6px;}
+    .inventory-view {display:flex;flex-direction:column;gap:16px;margin-bottom:24px;}
+    .inventory-summary {margin:0;display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:16px;}
+    .inv-summary-card {display:flex;flex-direction:column;gap:2px;padding:14px 16px;border:1px solid var(--border);border-radius:12px;background:var(--surface);}
+    .inv-summary-card > span {font-size:12px;font-weight:600;color:var(--text-muted);}
+    .inv-summary-card strong {font-size:30px;line-height:1.15;font-weight:700;color:var(--text);}
+    .inv-summary-card small {font-size:12px;color:var(--text-muted);}
+    .inv-summary-card[data-tone="warn"] strong {color:var(--warning);}
+    .inv-summary-card[data-tone="bad"] strong {color:var(--danger);}
+    .inventory-view .compartments-grid {margin-top:0;gap:16px;align-items:stretch;}
+    .inv-card {display:flex;flex-direction:column;gap:8px;height:100%;padding:16px;border:1px solid var(--border);border-radius:12px;background:var(--surface);box-shadow:none;}
+    .inv-card-top {display:flex;justify-content:space-between;align-items:center;gap:8px;padding:0;border:0;margin:0;background:none;}
+    .inv-card-top .card-title {font-size:15px;font-weight:600;margin:0;}
+    .inv-status {font-size:12px;font-weight:600;padding:2px 10px;border-radius:999px;white-space:nowrap;color:var(--text-muted);background:var(--surface-card);}
+    .inv-status[data-tone="good"] {color:var(--success);background:var(--success-bg);}
+    .inv-status[data-tone="warn"] {color:var(--warning);background:var(--warning-bg);}
+    .inv-status[data-tone="bad"] {color:var(--danger);background:var(--danger-bg);}
+    .inv-card:is([data-count-state="last-known"],[data-count-state="none"]) .inv-status[data-tone="warn"] {color:var(--text-secondary);background:#f1f3f7;box-shadow:inset 0 0 0 1px #e6e9ef;}
+    .inv-count-label {font-size:12px;color:var(--text-muted);}
+    .inv-count .rack-count {display:flex;align-items:baseline;gap:6px;margin:0;}
+    .inv-count .stat-val.qty {font-size:36px;line-height:1.1;font-weight:700;color:var(--text);}
+    .inv-count .count-unit {font-size:14px;color:var(--text-muted);}
+    .inv-count[data-count-state="last-known"] .stat-val.qty,.inv-count[data-count-state="none"] .stat-val.qty {color:var(--text-muted);font-weight:600;}
+    .inv-count[data-count-state="none"] .stat-val.qty {font-size:22px;}
+    .inv-count[data-count-state="last-known"] .inv-count-label {font-weight:600;}
+    .inv-bar {display:grid;grid-auto-flow:column;grid-auto-columns:1fr;gap:3px;}
+    .inv-seg {height:6px;border-radius:3px;background:var(--border);}
+    .inv-seg[data-slot-state="occupied"] {background:var(--success);}
+    /* Verified empty stays hollow; unknown / not verified uses a soft neutral fill and subtle outline. */
+    .inv-seg[data-slot-state="empty"] {background:var(--surface);box-shadow:inset 0 0 0 1px #d8dee8;}
+    .inv-seg[data-slot-state="unknown"] {background:#eceef3;box-shadow:inset 0 0 0 1px #dce1e9;}
+    .inv-card .count-checked {font-size:12px;color:var(--text-muted);margin:0;}
+    .inv-reason {font-size:13px;margin:0;color:var(--text-secondary);}
+    .inv-reason[data-tone="warn"] {color:var(--warning);}
+    .inv-reason[data-tone="bad"] {color:var(--danger);}
+    .inv-card:is([data-count-state="last-known"],[data-count-state="none"]) .inv-reason[data-tone="warn"] {color:var(--text-secondary);}
+    .inv-card-footer {margin-top:auto;padding:10px 0 0;border-top:1px solid var(--border);display:flex;flex-wrap:wrap;align-items:center;justify-content:flex-end;gap:8px;background:none;}
+    .inv-retry {background:var(--primary) !important;border-color:var(--primary) !important;color:#fff !important;font-weight:600;padding:6px 14px;margin-right:auto;}
+    .inv-details-btn {font-size:13px;padding:6px 12px;color:var(--primary);}
+    .inv-camera-health {display:flex;flex-direction:column;gap:4px;padding-top:8px;border-top:1px solid var(--border);}
+    .inv-health-heading {display:flex;flex-wrap:wrap;justify-content:space-between;align-items:baseline;gap:4px;}
+    .inv-health-heading h4 {font-size:12px;font-weight:600;color:var(--text-secondary);}
+    .inv-health-heading > span {font-size:11px;color:var(--text-muted);}
+    .inv-health-badges {display:flex;flex-wrap:wrap;gap:4px;margin-bottom:2px;}
+    .inv-health-badge {display:inline-flex;align-items:center;gap:5px;padding:2px 6px;border-radius:6px;font-size:11px;color:var(--text-muted);background:var(--surface-card);}
+    .inv-health-badge::before {content:'';width:5px;height:5px;border-radius:50%;background:currentColor;flex-shrink:0;}
+    .inv-health-badge[data-tone="good"] {color:var(--success);background:var(--success-bg);}
+    .inv-health-badge[data-tone="warn"] {color:var(--warning);background:var(--warning-bg);}
+    .inv-camera-health .esp32-shelf-row b {text-align:right;}
+    /* Side drawer */
+    dialog.inv-drawer {margin:0 0 0 auto;inset:0 0 0 auto;height:100vh;max-height:100vh;width:min(440px,100vw);max-width:100vw;border-radius:0;border:0;border-left:1px solid var(--border);padding:0;background:var(--surface);}
+    dialog.inv-drawer::backdrop {background:rgba(15,23,42,.35);}
+    .inv-drawer-head {position:sticky;top:0;display:flex;justify-content:space-between;align-items:center;gap:8px;padding:16px 20px;border-bottom:1px solid var(--border);background:var(--surface);}
+    .inv-drawer-head h2 {font-size:16px;font-weight:600;color:var(--text);}
+    .inv-drawer .inv-details-body {padding:16px 20px;}
+    .inv-details-content {display:flex;flex-direction:column;gap:6px;}
+    .inv-details-content h4 {font-size:12px;font-weight:600;color:var(--text);margin-top:10px;}
+    .inv-details-content p {white-space:pre-line;font-size:12px;color:var(--text-secondary);overflow-wrap:anywhere;margin:0;}
+    .inv-states {display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:6px;margin:0;}
+    .inv-states dt {font-size:11px;color:var(--text-muted);}
+    .inv-states dd {font-size:12px;font-weight:600;color:var(--text);}
+    .inv-slot-layout {display:flex;flex-direction:column;gap:4px;max-width:260px;}
+    .inv-slot-row {list-style:none;display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:4px;margin:0;}
+    .inv-slot-row li {display:flex;flex-direction:column;align-items:center;padding:4px 2px;border:1px solid var(--border);border-radius:6px;font-size:11px;color:var(--text-muted);background:var(--surface-card);}
+    .inv-slot-row li b {font-family:var(--font-mono);font-size:12px;color:var(--text);}
+    .inv-slot-row li[data-slot-state="occupied"] {border-color:var(--success);background:var(--success-bg);color:var(--success);}
+    .inv-slot-row li[data-slot-state="empty"] {background:var(--surface);}
+    .inv-slot-row li[data-slot-state="unknown"] {background:#f1f3f7;border-color:#dce1e9;color:var(--text-secondary);}
+    .inv-slot-row li[data-slot-state="unknown"] b {color:#64748b;}
+    .inv-slot-row li.inv-slot-gap {visibility:hidden;}
+    .inv-slot-axis {display:flex;justify-content:space-between;font-size:10px !important;color:var(--text-muted) !important;}
+    @media(max-width:900px) {.inventory-summary {grid-template-columns:minmax(0,1fr);}}
+    .inv-details-content {gap:12px;}
+    .inv-details-section {display:flex;flex-direction:column;gap:6px;padding-bottom:12px;border-bottom:1px solid var(--border);}
+    .inv-details-content .inv-details-section > h4 {font-size:13px;margin:0;}
+    .inv-overview {padding:12px;border:1px solid var(--border);border-radius:10px;background:var(--surface-card);display:flex;flex-direction:column;gap:6px;}
+    .inv-overview:is([data-count-state="last-known"],[data-count-state="none"]) .inv-status[data-tone="warn"] {color:var(--text-secondary);background:#f1f3f7;box-shadow:inset 0 0 0 1px #e6e9ef;}
+    .inv-overview-top {display:flex;flex-wrap:wrap;align-items:center;justify-content:space-between;gap:6px;}
+    .inv-overview-top strong {font-size:14px;font-weight:600;}
+    .inv-detail-count {display:flex;align-items:baseline;gap:6px;}
+    .inv-detail-count strong {font-size:30px;line-height:1.1;font-weight:600;color:var(--text);}
+    .inv-detail-count span {font-size:12px;color:var(--text-muted);}
+    .inv-overview:is([data-count-state="last-known"],[data-count-state="none"]) .inv-detail-count strong {color:var(--text-muted);}
+    .inv-overview[data-count-state="none"] .inv-detail-count strong {font-size:22px;}
+    .inv-details-content .count-checked,.inv-details-content .inv-section-note {font-size:11px;color:var(--text-muted);}
+    .inv-overview .inv-states {gap:8px;padding-top:8px;border-top:1px solid var(--border);}
+    .inv-overview .inv-states dd {margin:2px 0 0;overflow-wrap:anywhere;}
+    .inv-details-content .inv-slot-layout {max-width:none;}
+    .inv-details-content .inv-slot-row li {padding:6px 4px;}
+    .inv-slot-legend {display:flex;flex-wrap:wrap;gap:12px;list-style:none;font-size:11px;color:var(--text-secondary);}
+    .inv-slot-legend li {display:flex;align-items:center;gap:4px;}
+    .inv-slot-legend .inv-seg {display:inline-block;width:14px;}
+    .inv-health-rows,.inv-device-facts {display:flex;flex-direction:column;gap:6px;margin:0;}
+    .inv-health-rows > div,.inv-device-facts > div {display:flex;align-items:baseline;justify-content:space-between;gap:12px;}
+    .inv-health-rows dt,.inv-device-facts dt {font-size:12px;color:var(--text-secondary);}
+    .inv-health-rows dd,.inv-device-facts dd {margin:0;text-align:right;font-size:12px;color:var(--text);overflow-wrap:anywhere;min-width:0;}
+    .inv-health-rows .inv-health-badge[data-tone="bad"] {color:var(--danger);background:var(--danger-bg);}
+    .inv-device-facts .mono {font-family:var(--font-mono);font-size:11px;}
+    .inv-advanced > summary {cursor:pointer;font-size:13px;font-weight:600;color:var(--primary);}
+    .inv-advanced-content {display:flex;flex-direction:column;gap:8px;padding-top:12px;}
+    .inv-advanced-content > h4,.inv-advanced-content > h5 {font-size:12px;font-weight:600;margin:4px 0 0;color:var(--text);}
+    .inv-advanced-content p {font-size:11px;}
+    /* ---- CCTV monitoring ---- */
+    #cctvConsensusPanel {background:none;border:0;box-shadow:none;padding:0;}
+    #cctvConsensusPanel .cctv-consensus-test {display:flex;flex-direction:column;gap:12px;padding:0;border:0;background:none;}
+    .cctv-consensus-head {display:flex;justify-content:space-between;align-items:flex-start;gap:12px;flex-wrap:wrap;}
+    .cctv-consensus-head h3 {font-size:16px;font-weight:600;}
+    .cctv-consensus-head .cctv-test-only {display:inline-block !important;width:auto !important;margin-left:6px;padding:1px 8px;border-radius:999px;font-size:11px;font-weight:600;color:var(--warning);background:var(--warning-bg);border:1px solid var(--warning);vertical-align:middle;}
+    .cctv-test-primary[hidden] {display:none !important;}
+    .cctv-test-primary {background:var(--primary) !important;border-color:var(--primary) !important;color:#fff !important;font-weight:600;}
+    .cctv-test-help {margin:0;}
+    .cctv-test-help ol {margin:6px 0 0 20px;font-size:13px;color:var(--text-secondary);display:flex;flex-direction:column;gap:4px;}
+    #diagnosticConsensusStatus {padding:10px 14px;border:1px solid var(--border);border-radius:10px;background:var(--surface);}
+    .cctv-agree-idle {font-size:13px;color:var(--text-muted);}
+    .cctv-agree-row {display:flex;flex-wrap:wrap;align-items:center;gap:8px;}
+    .cctv-agree-result {font-size:14px;margin-right:4px;}
+    .cctv-agree-result.is-matched {color:var(--success);}
+    .cctv-agree-result.is-failed,.cctv-agree-warning {color:var(--danger);font-size:13px;}
+    .cctv-agree-chip {display:inline-flex;align-items:center;gap:6px;padding:3px 10px;border:1px dashed var(--border);border-radius:999px;font-size:12px;color:var(--text-muted);}
+    .cctv-agree-chip b {color:var(--text);font-weight:600;}
+    .cctv-agree-chip.is-fresh {border-style:solid;border-color:var(--success);background:var(--success-bg);color:var(--success);}
+    #threeCameraCards {gap:16px;}
+    #threeCameraCards article.cctv-feed-card {position:relative;gap:8px;padding:12px;background:var(--surface);border:1px solid var(--border);border-radius:12px;}
+    .cctv-feed-top {display:flex;justify-content:space-between;align-items:flex-start;gap:8px;}
+    .cctv-feed-title {display:flex;flex-direction:column;font-family:inherit;}
+    .cctv-feed-title strong {font-size:14px;color:var(--text);}
+    .cctv-feed-title span {font-size:12px;color:var(--text-muted);}
+    .cctv-feed-enlarge {display:inline-grid;place-items:center;width:30px;height:30px;padding:0;border:1px solid var(--border);border-radius:8px;background:var(--surface);color:var(--text-secondary);cursor:pointer;}
+    .cctv-feed-enlarge:hover {color:var(--primary);border-color:var(--primary);}
+    .cctv-feed-enlarge:focus-visible {outline:2px solid var(--primary);outline-offset:2px;}
+    .cctv-feed-frame {position:relative;}
+    .cctv-frame-badge {position:absolute;left:8px;top:8px;padding:2px 8px;border-radius:999px;font-size:11px;font-weight:600;background:rgba(15,23,42,.75);color:#fff;font-family:inherit;}
+    .cctv-frame-badge:empty {display:none;}
+    .cctv-frame-badge.is-live {background:var(--success);}
+    .cctv-feed-card.is-stopped canvas {filter:saturate(.5);}
+    #threeCameraCards article > div.cctv-feed-head {font-family:inherit;font-size:13px;color:var(--text);}
+    #threeCameraCards article > div.cctv-feed-top,#threeCameraCards article > div.cctv-feed-frame {font-family:inherit;}
+    .cctv-frame-badge {font-family:inherit !important;}
+    .cctv-feed-facts {display:grid;grid-template-columns:repeat(auto-fit,minmax(100px,1fr));gap:4px 10px;}
+    .cctv-feed-facts dt {font-size:11px;color:var(--text-muted);}
+    .cctv-feed-facts dd {font-size:13px;font-weight:500;color:var(--text);}
+    .cctv-feed-facts dd[data-tone="good"] {color:var(--success);}
+    .cctv-feed-facts dd[data-tone="warn"] {color:var(--warning);}
+    .cctv-feed-idle {font-size:13px;color:var(--text-muted);margin:0;}
+    .cctv-feed-empty {display:grid;place-items:center;aspect-ratio:4/3;border:1px dashed var(--border);border-radius:6px;font-size:13px;color:var(--text-muted);font-family:inherit !important;}
+    .cctv-feed-tech > summary {font-size:12px;}
+    .cctv-feed-tech .cctv-feed-raw {font-family:var(--font-mono);font-size:11px;color:var(--text-muted);overflow-wrap:anywhere;}
+    .settings-control-card .form-group[hidden] {display:none !important;}
+    .settings-control-card .diagnostic-section {margin:0;}
+    /* The ESP32 tab shows the combined result and the preview-only notice (hidden elsewhere by the polish rules above). */
+    #esp32CamerasPanel #tmLivePredictionBanner:not(.status-error) {display:block !important;}
+    #esp32CamerasPanel .diagnostic-label {display:block !important;margin:8px 0 0;font-size:12px;color:var(--text-muted);}
+    #esp32CamerasPanel .prediction-details {display:block !important;}
+    .calib-side .cctv-toolbar-field {max-width:none;flex:0 0 auto;align-items:stretch;}
+    .calib-side .cctv-toolbar-field select {height:36px;flex:0 0 auto;width:100%;font-size:13px;}
   </style>
   <script>
 /* Three live feeds share the existing serial ONNX runner and Python consensus bridge. */
@@ -2196,11 +2440,23 @@ class ThreeCameraDashboard {
       // Use only calibration bound to this source and role.
       const sourceBinding = this.sourceBinding(config.rtsp_url);
       if (binding && binding.camera_role === role && binding.source === sourceBinding) Object.assign(rois, JSON.parse(localStorage.getItem(key) || '{}'));
-      const card = document.createElement('article'), label = document.createElement('div'), canvas = document.createElement('canvas');
+      // Card: name/role and fullscreen icon, the one canvas for this feed with its frame label, detection info, raw status.
+      const card = document.createElement('article'), top = document.createElement('div'), title = document.createElement('div');
+      const frame = document.createElement('div'), frameBadge = document.createElement('span'), head = document.createElement('div'), label = document.createElement('div'), canvas = document.createElement('canvas');
+      const enlarge = document.createElement('button'), tech = document.createElement('details'), techSummary = document.createElement('summary');
+      card.className='cctv-feed-card'; top.className='cctv-feed-top'; title.className='cctv-feed-title'; frame.className='cctv-feed-frame'; frameBadge.className='cctv-frame-badge';
+      head.className='cctv-feed-head'; label.className='cctv-feed-raw'; tech.className='settings-details cctv-feed-tech';
+      title.innerHTML=`<strong>${id}</strong><span>${role==='SIDE_PRESENCE'?'Side view · presence only':'Shelf view · compartment and action'}</span>`;
+      const icon=on=>on?'<svg aria-hidden="true" viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M8 3v3a2 2 0 0 1-2 2H3m18 0h-3a2 2 0 0 1-2-2V3m0 18v-3a2 2 0 0 1 2-2h3M3 16h3a2 2 0 0 1 2 2v3"/></svg>':'<svg aria-hidden="true" viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M8 3H5a2 2 0 0 0-2 2v3m18 0V5a2 2 0 0 0-2-2h-3m0 18h3a2 2 0 0 0 2-2v-3M3 16v3a2 2 0 0 0 2 2h3"/></svg>';
+      enlarge.type='button'; enlarge.className='cctv-feed-enlarge'; enlarge.innerHTML=icon(false); enlarge.title=`Enlarge ${id}`; enlarge.setAttribute?.('aria-label',`Enlarge ${id}`);
+      // Enlarging resizes the same canvas; it never opens a second stream.
+      enlarge.onclick=()=>{const on=!card.style.gridColumn; card.style.gridColumn=on ? '1 / -1' : ''; canvas.style.maxHeight=on ? '75vh' : ''; enlarge.innerHTML=icon(on); enlarge.title=`${on?'Shrink':'Enlarge'} ${id}`; enlarge.setAttribute?.('aria-label',enlarge.title); enlarge.setAttribute?.('aria-pressed',String(on));};
       canvas.width=640; canvas.height=480; canvas.style.width='100%';
-      canvas.onclick=()=>{canvas.style.maxHeight=canvas.style.maxHeight ? '' : '75vh'; card.style.gridColumn=card.style.gridColumn ? '' : '1 / -1';};
-      card.append(label,canvas);host.append(card);
-      const c={id,config,source:config.rtsp_url,role,rois,canvas,label,generation,epoch:0,seq:null,received:0,processed:0,fps:0,detectionStatus:'Idle',lastVote:'none'};
+      canvas.onclick=()=>enlarge.onclick();
+      techSummary.textContent='Technical details'; tech.append(techSummary,label);
+      top.append(title,enlarge); frame.append(canvas,frameBadge);
+      card.append(top,frame,head,tech);host.append(card);
+      const c={id,config,source:config.rtsp_url,role,rois,canvas,label,head,card,frameBadge,generation,epoch:0,seq:null,received:0,processed:0,fps:0,detectionStatus:'Idle',lastVote:'none'};
       this.reset(c); this.contexts.set(id,c);
     }
     this.running=true;this.cursor=0;
@@ -2335,61 +2591,30 @@ if(typeof module!=='undefined')module.exports=ThreeCameraDashboard;
       <div class="brand-title">
         <span class="brand-prefix">Smart Storage &bull; </span><span id="dashboardPageTitle">Inventory Dashboard</span>
       </div>
-      <div class="brand-subtitle">Rack 01</div>
+      <div class="page-head-meta">
+        <div class="brand-subtitle">Rack 01</div>
+        <div class="inv-head-tools" data-dashboard-view="dashboard">
+          <span class="badge badge-online" id="liveBadge" title="Counts refresh automatically. Use Retry scan if a compartment needs attention."><span class="pulse-dot"></span>Automatic checks</span>
+          <details class="inv-help">
+            <summary>Loading guide</summary>
+            <div class="inv-help-panel">
+              <p>Each shelf holds up to 5 boxes. Bottom: <code class="slot-code">F1</code>, <code class="slot-code">M1</code>, <code class="slot-code">B1</code>. Top: <code class="slot-code">M2</code>, <code class="slot-code">B2</code>.</p>
+              <p>Load <code class="slot-code">B2</code> before <code class="slot-code">M2</code> to help the Back camera see <code class="slot-code">B1</code>. If <code class="slot-code">B1</code> is hidden, the count may be a range.</p>
+            </div>
+          </details>
+        </div>
+      </div>
     </div>
 
     <nav class="dashboard-nav" aria-label="Main navigation">
       <a class="btn-action" data-dashboard-link="dashboard" href="/"><svg aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M21 8a2 2 0 0 0-1-1.73l-7-4a2 2 0 0 0-2 0l-7 4A2 2 0 0 0 3 8v8a2 2 0 0 0 1 1.73l7 4a2 2 0 0 0 2 0l7-4A2 2 0 0 0 21 16Z"/><path d="m3.3 7 8.7 5 8.7-5"/><path d="M12 22V12"/></svg>Inventory</a>
-      <a class="btn-action" data-dashboard-link="cctv" href="/cctv-configuration"><svg aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M16.75 12h3.632a1 1 0 0 1 .894 1.447l-2.034 4.069a1 1 0 0 1-1.708.134l-2.124-2.97"/><path d="M17.106 9.053a1 1 0 0 1 .447 1.341l-3.106 6.211a1 1 0 0 1-1.342.447L3.61 12.3a2.92 2.92 0 0 1-1.3-3.91L3.69 5.6a2.92 2.92 0 0 1 3.92-1.3z"/><path d="M2 19h3.76a2 2 0 0 0 1.8-1.1L9 15"/><path d="M2 21v-4"/><path d="M7 9h.01"/></svg>CCTV setup</a>
+      <a class="btn-action" data-dashboard-link="cctv" href="/cctv-configuration"><svg aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M16.75 12h3.632a1 1 0 0 1 .894 1.447l-2.034 4.069a1 1 0 0 1-1.708.134l-2.124-2.97"/><path d="M17.106 9.053a1 1 0 0 1 .447 1.341l-3.106 6.211a1 1 0 0 1-1.342.447L3.61 12.3a2.92 2.92 0 0 1-1.3-3.91L3.69 5.6a2.92 2.92 0 0 1 3.92-1.3z"/><path d="M2 19h3.76a2 2 0 0 0 1.8-1.1L9 15"/><path d="M2 21v-4"/><path d="M7 9h.01"/></svg>CCTV Monitoring</a>
+      <a class="btn-action" data-dashboard-link="settings" href="/settings"><svg aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="m9 3-.5 2-2 .9-1.8-.6-2 3.4 1.4 1.5v2.3L2.7 14l2 3.4 2-.5 2 .9.4 2.2h4l.5-2.2 2-.9 2 .5 2-3.4-1.5-1.5v-2.3l1.5-1.5-2-3.4-2 .6-2-.9L13 3z"/><circle cx="11" cy="11.5" r="3"/></svg>Settings</a>
     </nav>
-    <details class="system-settings" id="connectionModels">
-      <summary><span class="system-settings-title">Connection &amp; models</span><span id="connectionModelsStatusPill" class="badge badge-online connection-models-pill"><span class="pulse-dot"></span><span id="connectionModelsStatusText">Models loaded</span></span></summary>
-    <!-- Bridge Config & Quick Action Bar -->
-    <div class="config-bar" style="flex-wrap: wrap; gap: 12px;">
-      <div class="config-bar-left" style="flex-wrap: wrap; gap: 8px;">
-        <label for="bridgeUrlInput">Bridge address</label>
-        <input type="text" id="bridgeUrlInput" value="http://localhost:8008" placeholder="http://localhost:8008" />
-        <button type="button" class="btn-action btn-check-conn" onclick="checkLocalBridgeHealth()">Check connection</button>
-        <a class="btn-action btn-restart-bridge" href="smartstorage://restart" title="Starts the local bridge if it is stopped, or restarts it after confirmation. Restarting clears RAM counts.">Restart bridge</a>
-        <a class="btn-action btn-update-models" href="smartstorage://update-models" onclick="beginLocalTmUpdate()" title="Downloads and checks the Front and Back models from deploy/tm-model-sources.json while the bridge keeps running. The bridge restarts (clearing counts) only if a model changed.">Update models</a>
-        <span id="tmModelUpdateStatus" role="status" aria-live="polite" style="font-size:12px;color:var(--text-muted)">Updates use the Windows launcher on this PC.</span>
-        <span id="tmLoadedModelVersions" style="font-size:12px;color:var(--text-muted)">Loaded TM versions: waiting for bridge.</span>
-        <span class="restart-warning-note" style="font-size:12px;color:var(--text-muted)">Restart clears current counts and starts a new scan. Windows launcher required.</span>
-      </div>
-      <div class="model-settings" style="display: flex; align-items: center; gap: 8px; flex-wrap: wrap;">
-        <div class="model-url-field">
-          <label for="tmModelUrlInput">Front model URL</label>
-          <input type="text" id="tmModelUrlInput" class="form-control"
-            placeholder="https://teachablemachine.withgoogle.com/models/.../" />
-        </div>
-        <div class="model-url-field">
-          <label for="tmBackModelUrlInput">Back model URL</label>
-          <input type="text" id="tmBackModelUrlInput" class="form-control"
-            placeholder="https://teachablemachine.withgoogle.com/models/.../" />
-        </div>
-        <button type="button" class="btn-action" id="loadTmModelBtn" onclick="loadTeachableMachineModel()" hidden>
-          Load models</button>
-      </div>
-    </div>
-      <details class="loading-guide" data-dashboard-view="dashboard">
-        <summary>Loading guide</summary>
-        <p>Each shelf holds up to 5 boxes. Bottom: <code class="slot-code">F1</code>, <code class="slot-code">M1</code>, <code class="slot-code">B1</code>. Top: <code class="slot-code">M2</code>, <code class="slot-code">B2</code>.</p>
-        <p>Load <code class="slot-code">B2</code> before <code class="slot-code">M2</code> to help the Back camera see <code class="slot-code">B1</code>. If <code class="slot-code">B1</code> is hidden, the count may be a range.</p>
-      </details>
-    </details>
-
     <div data-dashboard-view="dashboard">
-    <!-- Panel 1: Compartment Inventory Grid & Count Checks -->
-    <section class="panel">
-      <div class="panel-header">
-        <div>
-          <h2 class="panel-title"> Shelf inventory</h2>
-          <p class="panel-desc">Current counts and shelf readiness</p>
-        </div>
-        <span class="badge badge-online" id="liveBadge"><span class="pulse-dot"></span>Automatic checks</span>
-      </div>
-
-      <p class="panel-desc">Counts refresh automatically. Use Retry scan if a shelf needs attention.</p>
+    <!-- Inventory: summary and compartment cards (no outer panel). -->
+    <section class="inventory-view" aria-label="Shelf inventory">
+      <div id="inventorySummary" class="settings-status-grid inventory-summary" role="status" aria-live="polite"></div>
       <div id="compartmentsGrid" class="compartments-grid">
         <div style="grid-column: 1 / -1; text-align: center; padding: 40px; color: var(--text-muted);">
           Loading local shelf telemetry...
@@ -2397,226 +2622,210 @@ if(typeof module!=='undefined')module.exports=ThreeCameraDashboard;
       </div>
     </section>
 
-    <!-- Panel 2: Dual ESP32-CAM Live Preview & Google Teachable Machine Live Validator -->
-    <section class="panel">
-      <div class="panel-header">
-        <div>
-          <h2 class="panel-title"> Front/Back Camera Diagnostics
-          </h2>
-          <p class="panel-desc">Preview and test camera predictions</p>
-        </div>
-        <div style="display: flex; gap: 8px; align-items: center;">
-          <span class="badge badge-online" id="tmStatusBadge"><span class="pulse-dot"></span>Models loaded</span>
-        </div>
-      </div>
-
-      <div class="tester-grid">
-        <!-- Left Column (Dual Camera Preview Canvas) -->
-        <div class="tester-preview-col">
-          <!-- 2-column preview grid for CAM 1 and CAM 2 -->
-          <div class="dual-preview-grid">
-            <!-- CAM 1 Back Box -->
-            <div class="cam-box" id="backCamBox">
-              <span class="cam-badge-tag"> Back CAM1</span>
-              <div id="backPlaceholder" class="snapshot-placeholder">
-                <span>Waiting for Cam 1...</span>
-              </div>
-              <img id="backPreviewImg" src="" crossOrigin="anonymous" alt="CAM 1 Back Preview" style="display:none;" />
-              <span id="backPredBadge" class="cam-pred-badge" style="display:none;">Back: Ready</span>
-            </div>
-
-            <!-- CAM 2 Front Box -->
-            <div class="cam-box" id="frontCamBox">
-              <span class="cam-badge-tag"> Front CAM2</span>
-              <div id="frontPlaceholder" class="snapshot-placeholder">
-                <span>Waiting for Cam 2...</span>
-              </div>
-              <img id="frontPreviewImg" src="" crossOrigin="anonymous" alt="CAM 2 Front Preview"
-                style="display:none;" />
-              <span id="frontPredBadge" class="cam-pred-badge" style="display:none;">Front: Ready</span>
-            </div>
-          </div>
-
-          <div class="capture-time"><span id="previewOverlayText"
-                style="font-size: 11px; font-family: var(--font-mono); color: var(--primary);">Live Preview Idle</span></div>
-          <details class="diagnostic-section"><summary>Combined view</summary>
-          <!-- Stitched Combined [BACK CAM | FRONT CAM] View -->
-          <div
-            style="background: var(--surface-card); border: 1px solid var(--border); border-radius: 10px; padding: 12px; margin-bottom: 14px;">
-            <div style="display: flex; justify-content: space-between; align-items: center; margin-bottom: 8px;">
-              <span style="font-size: 13px; font-weight: 600; color: var(--text-muted);">Back / Front comparison</span>
-
-            </div>
-            <div class="preview-canvas-box" id="previewContainer" style="max-height: 240px;">
-              <div id="previewPlaceholder" class="snapshot-placeholder">
-                <span>Run preview to capture both pictures.</span>
-              </div>
-              <img id="livePreviewImg" src="" crossOrigin="anonymous" alt="Combined Stitched View"
-                style="display:none;" />
-            </div>
-          </div>
-
-          </details>
-          <details class="prediction-details"><summary>Prediction details</summary><div id="tmDiagnostics" style="display:none; padding:12px; border:1px solid var(--border); border-radius:8px;"></div>
-
-          <!-- Prominent status banner -->
-          <div id="previewProcessorBanner" role="status">Checking bridge connection...</div>
-          <div id="previewModeBadge">No observation</div>
-          </details>
-          <div id="tmLivePredictionBanner"
-            style="display: block; background: #0b1528; border: 1px solid var(--primary); padding: 12px 16px; border-radius: 8px; font-size: 13px; font-family: var(--font-mono); color: var(--primary); box-shadow: 0 4px 15px rgba(56, 189, 248, 0.1);">
-            Waiting for a diagnostic preview
-          </div>
-          <p class="diagnostic-label">Preview only &mdash; does not update inventory</p>
-
-        </div>
-
-        <!-- Right Column (Dual Camera Controls) -->
-        <div class="tester-controls-col" style="display: flex; flex-direction: column; gap: 14px;">
-          <!-- Dual Camera Controls Card -->
-          <div
-            style="background: var(--surface-card); border: 1px solid var(--border); border-radius: 10px; padding: 16px;">
-            <h3 style="font-size: 14px; font-weight: 600; margin-bottom: 12px; color: var(--text-primary);">
-              Camera preview</h3>
-
-            <div class="form-group" style="margin-bottom: 12px;">
-              <label for="refShelfSelect">Shelf</label>
-              <select id="refShelfSelect" class="form-control" onchange="onTargetShelfChange()">
-                <option value="SHELF_R1_C1">Compartment C1</option>
-                <option value="SHELF_R1_C2">Compartment C2</option>
-                <option value="SHELF_R1_C3">Compartment C3</option>
-              </select>
-            </div>
-
-            <details class="diagnostic-section"><summary>Camera addresses</summary>
-            <div class="form-group" style="margin-bottom: 12px;">
-              <label for="refEspIpInput">Back camera</label>
-              <input type="text" id="refEspIpInput" class="form-control" placeholder="192.168.0.201"
-                value="192.168.0.201" readonly />
-            </div>
-
-            <div class="form-group" style="margin-bottom: 12px;">
-              <label for="refEspIp2Input">Front camera</label>
-              <input type="text" id="refEspIp2Input" class="form-control" placeholder="192.168.0.202"
-                value="192.168.0.202" readonly />
-            </div>
-
-            <p class="panel-desc">Saved camera addresses. Check connections in Camera overview.</p>
-
-            </details>
-            <div style="display: flex; flex-direction: column; gap: 10px;">
-              <button type="button" class="btn-primary" style="height: 40px; justify-content: center;"
-                id="diagnosticPreviewButton" disabled title="Checking bridge connection" onclick="fetchLiveAnglePreview({runMode: 'diagnostic'})">
-                 Run preview
-              </button>
-              <details class="diagnostic-section"><summary>Training capture</summary>
-              <div class="training-controls">
-              <div class="training-field">
-                <div class="training-field-head">
-                  <label for="tmBatchCount">Training batch pairs</label>
-                  <span id="tmBatchSummaryPill" class="training-batch-pill">8 pairs = 16 pictures &bull; ~26s</span>
-                </div>
-                <select id="tmBatchCount" onchange="updateTrainingBatchPlan()"><option>8</option><option>16</option><option>24</option><option>32</option></select>
-              </div>
-              <div class="training-field">
-                <label for="tmBatchFront">Verified front label</label>
-                <select id="tmBatchFront" onchange="updateTrainingBatchPlan()"><option value="">Choose physical scenario</option><option>Front_111</option><option>Front_110</option><option>Front_100</option><option>Front_011</option><option>Front_010</option><option>Front_000</option></select>
-              </div>
-              <div class="training-field">
-                <label for="tmBatchBack">Verified back label</label>
-                <select id="tmBatchBack" onchange="updateTrainingBatchPlan()"><option value="">Choose physical scenario</option><option>Back_11X</option><option>Back_X01</option><option>Back_100</option><option>Back_000</option></select>
-              </div>
-              <small id="tmBatchPlan">8 pairs = 16 training pictures, about 26 seconds. Keep the arrangement unchanged. Raw lighting, boost OFF, full-frame 224 x 224; no inventory write.</small>
-              <div id="tmBatchLabelCheck" role="status" aria-live="polite"></div>
-              <button type="button" id="tmBatchButton" class="btn-action" disabled title="Checking bridge" onclick="captureTMTrainingBatch()">Capture Training Batch (Back + Front ZIPs)</button>
-              <button type="button" id="tmBatchCancel" class="btn-action" disabled onclick="cancelTMTrainingBatch()">Cancel Batch</button>
-              <div id="tmBatchAvailability" role="status" aria-live="polite">Waiting for bridge status before training capture.</div>
-              <progress id="tmBatchProgress" max="1" value="0" hidden style="width:100%" aria-label="Training pairs captured"></progress>
-              <div id="tmBatchStatus" role="status" aria-live="polite"></div>
-              <div id="tmBatchDownload"></div>
-              </div></details>
-              <p class="automatic-validation-note">Inventory checks run automatically<br><span>Preview runs do not update confirmed counts under Shelf inventory.</span></p>
-            </div>
-          </div>
-
-        </div>
-      </div>
-
-      <!-- All 6 cameras (formerly the ESP32 CAMs page): read-only registration check, probes and cached pictures. -->
-      <details class="esp32-overview" id="all-cameras" ontoggle="onEsp32OverviewToggle(this)">
-        <summary>Camera overview</summary>
-        <p class="esp32-overview-intro">Latest saved scan pictures. Select a picture to enlarge.</p>
-        <div class="esp32-overview-actions">
-          <button type="button" class="btn-action" id="probeAllNodesBtn" onclick="probeAllEsp32CameraNodes()">Check camera connections</button>
-          <details><summary>Configuration details</summary><span id="ignoredCameraRows"></span></details>
-        </div>
-        <div id="esp32CameraManagerGrid"></div>
-      </details>
-    </section>
-
     </div>
     <div data-dashboard-view="cctv">
-    <!-- Panel 4A: YOLO11n-Pose ONNX (Vercel Web) CCTV Manager -->
-    <section class="panel" id="cctvCameraManagerPanel" style="margin-top: 24px;">
-      <div id="cctvCamerasSection"></div>
-      <div class="panel-header"
-        style="display: flex; justify-content: space-between; align-items: center; flex-wrap: wrap; gap: 12px;">
+    <section class="panel" id="cctvConsensusPanel">
+          <!-- Three-camera consensus test: TEST ONLY, never posts votes, ESP32 captures or inventory changes. -->
+          <section id="cctvConsensusTest" class="cctv-consensus-test" aria-label="Three-camera consensus test">
+            <div class="cctv-consensus-head">
+              <div>
+                <h3>Three-camera agreement test <span class="cctv-test-only">Test only</span></h3>
+                <span>Checks that all three cameras agree. Sends no votes, ESP32 capture commands or inventory changes.</span>
+              </div>
+              <div class="cctv-toolbar-actions">
+                <button type="button" class="btn-action btn-primary-solid cctv-test-primary" id="cctvConsensusStartBtn" onclick="startConsensusTest()">Start test</button>
+                <button type="button" class="btn-action btn-primary-solid cctv-test-primary" id="cctvConsensusStopBtn" onclick="stopConsensusTest()" disabled hidden>Stop test</button>
+              </div>
+            </div>
+            <details class="settings-details cctv-test-help">
+              <summary>How to run the test</summary>
+              <ol>
+                <li>Press <strong>Start test</strong>. The three live feeds appear below.</li>
+                <li>Reach into one compartment and hold for at least 1.2&nbsp;s.</li>
+                <li>CCTV_01 and CCTV_02 must both detect the same compartment and action, and CCTV_03 must see someone at the rack, all within 4&nbsp;s.</li>
+                <li>Press <strong>Stop test</strong> when done. Feeds only run while the test runs.</li>
+              </ol>
+            </details>
+            <div id="diagnosticConsensusStatus" class="cctv-consensus-status" role="status" aria-live="polite">Test stopped. Start the test to check agreement across all three cameras.</div>
+            <div id="threeCameraCards"></div>
+          </section>
+    </section>
+    </section>
+    </div>
+    <div data-dashboard-view="settings">
+    <!-- Settings tabs only show or hide panels. Every control stays mounted, so switching never restarts polling, streams or workers. -->
+    <div class="settings-tabs" role="tablist" aria-label="Settings sections">
+      <button type="button" class="settings-tab" role="tab" id="settingsTab-system" data-settings-tab="system" aria-controls="settingsPanel-system" aria-selected="true">System</button>
+      <button type="button" class="settings-tab" role="tab" id="settingsTab-models" data-settings-tab="models" aria-controls="settingsPanel-models" aria-selected="false" tabindex="-1">AI Models</button>
+      <button type="button" class="settings-tab" role="tab" id="settingsTab-calibration" data-settings-tab="calibration" aria-controls="cctvCameraManagerPanel" aria-selected="false" tabindex="-1">CCTV Calibration</button>
+      <button type="button" class="settings-tab" role="tab" id="settingsTab-esp32" data-settings-tab="esp32" aria-controls="esp32CamerasPanel" aria-selected="false" tabindex="-1">ESP32 Cameras</button>
+    </div>
+
+    <!-- System: bridge connection and overall readiness (statuses mirrored from the existing bridge checks). -->
+    <section class="panel settings-panel" id="settingsPanel-system" role="tabpanel" aria-labelledby="settingsTab-system" data-settings-panel="system">
+      <div class="panel-header">
         <div>
-          <h2 class="panel-title">CCTV Configuration</h2>
-          <p class="panel-desc">Manage CCTV cameras, calibrate shelf regions and review native camera agreement. Browser pose tools are diagnostic only.</p>
+          <h2 class="panel-title">System</h2>
+          <p class="panel-desc">Bridge connection and overall readiness. Nothing on this tab changes counts.</p>
         </div>
       </div>
+      <div class="settings-status-grid" role="status" aria-live="polite">
+        <article class="settings-status-card" data-summary="bridge"><span class="settings-status-label">Bridge</span><strong data-summary-value>Not checked</strong><small data-summary-detail>Waiting for the first connection check</small></article>
+        <article class="settings-status-card" data-summary="models"><span class="settings-status-label">AI models</span><strong data-summary-value>Unknown</strong><small data-summary-detail>Waiting for the bridge</small></article>
+        <article class="settings-status-card" data-summary="cctv"><span class="settings-status-label">CCTV</span><strong data-summary-value>Unknown</strong><small data-summary-detail>Waiting for the bridge</small></article>
+        <article class="settings-status-card" data-summary="calibration"><span class="settings-status-label">Calibration</span><strong data-summary-value>Unknown</strong><small data-summary-detail>Checking saved regions</small></article>
+      </div>
+      <div class="settings-block">
+        <h3 class="settings-block-title">Bridge connection</h3>
+        <label class="settings-label" for="bridgeUrlInput">Bridge address</label>
+        <div class="settings-inline">
+          <input type="text" id="bridgeUrlInput" class="form-control settings-url-input" value="http://localhost:8008" placeholder="http://localhost:8008" />
+          <button type="button" class="btn-action btn-check-conn" onclick="checkLocalBridgeHealth()">Check connection</button>
+          <a class="btn-action btn-restart-bridge" href="smartstorage://restart" onclick="return confirmBridgeRestart()" title="Starts the local bridge if it is stopped, or restarts it after confirmation. Restarting clears RAM counts.">Restart bridge</a>
+        </div>
+        <p class="restart-warning-note settings-note">Restart clears current counts and starts a new scan. Windows launcher required.</p>
+      </div>
+    </section>
 
-      <!-- CCTV diagnostic viewer; pick, edit and calibrate cameras from the toolbar. -->
-      <div class="tester-grid" style="margin-bottom: 20px; grid-template-columns: minmax(0, 1fr);">
-        <!-- Right Column: In-Browser YOLO11n-Pose ONNX CCTV Wrist-ROI Dwell Detector -->
-        <div id="cctvViewerColumn"
-          style="background: var(--surface-card); border: 1px solid var(--border); border-radius: 10px; padding: 16px; display: flex; flex-direction: column; gap: 12px; min-width: 0; overflow: hidden;">
-          <div class="cctv-view-header">
-            <div class="cctv-view-title">
-              <h3>Live camera view</h3>
-              <span>YOLO11n-Pose ONNX wrist dwell detector &middot; browser diagnostic</span>
-            </div>
-            <div class="cctv-status-row">
-              <span class="badge badge-nochange" id="bridgeCctvBadge" role="status" title="CCTV processing on the bridge. It runs automatically, even with this page closed.">Bridge CCTV: checking&hellip;</span>
-              <span class="badge badge-offline" id="cctvPoseStatusBadge">Tracker Idle</span>
-              <span class="cctv-chip" title="Borrow/Return actions need all three live cameras to agree.">3-of-3 consensus</span>
-              <span id="cctvFpsText" class="cctv-fps">0 FPS</span>
-              <span id="cctvPoseDwellMeter" class="badge"
-                style="display: none; background: rgba(245, 158, 11, 0.2); border: 1px solid #f59e0b; color: #fbbf24;"></span>
-            </div>
+    <!-- AI Models: Front and Back classifiers. Model loading and updates use the existing handlers unchanged. -->
+    <section class="panel settings-panel" id="settingsPanel-models" role="tabpanel" aria-labelledby="settingsTab-models" data-settings-panel="models" hidden>
+      <div class="panel-header">
+        <div>
+          <h2 class="panel-title">AI models</h2>
+          <p class="panel-desc">The bridge uses these models for automatic counts. This browser loads its own copy for diagnostic previews.</p>
+        </div>
+        <span id="connectionModelsStatusPill" class="badge connection-models-pill" title="Models loaded in this browser for diagnostic previews"><span class="pulse-dot"></span>Browser:&nbsp;<span id="connectionModelsStatusText">Checking…</span></span>
+      </div>
+      <div class="model-settings">
+        <article class="settings-model-card" data-model-role="Front">
+          <div class="settings-model-head"><h3>Front model</h3><span class="badge" data-model-state>Not checked</span></div>
+          <dl class="settings-model-facts">
+            <div><dt>Bridge version</dt><dd data-model-version>Not checked</dd></div>
+            <div><dt>Supported classes</dt><dd data-model-classes>Unknown</dd></div>
+            <div><dt>Browser preview</dt><dd data-model-browser>Not loaded</dd></div>
+          </dl>
+          <div class="model-url-field">
+            <label for="tmModelUrlInput">Front model URL</label>
+            <input type="text" id="tmModelUrlInput" class="form-control"
+              placeholder="https://teachablemachine.withgoogle.com/models/.../" />
+          </div>
+          <details class="settings-details"><summary>Technical details</summary><p data-model-technical>Waiting for the bridge.</p></details>
+        </article>
+        <article class="settings-model-card" data-model-role="Back">
+          <div class="settings-model-head"><h3>Back model</h3><span class="badge" data-model-state>Not checked</span></div>
+          <dl class="settings-model-facts">
+            <div><dt>Bridge version</dt><dd data-model-version>Not checked</dd></div>
+            <div><dt>Supported classes</dt><dd data-model-classes>Unknown</dd></div>
+            <div><dt>Browser preview</dt><dd data-model-browser>Not loaded</dd></div>
+          </dl>
+          <div class="model-url-field">
+            <label for="tmBackModelUrlInput">Back model URL</label>
+            <input type="text" id="tmBackModelUrlInput" class="form-control"
+              placeholder="https://teachablemachine.withgoogle.com/models/.../" />
+          </div>
+          <details class="settings-details"><summary>Technical details</summary><p data-model-technical>Waiting for the bridge.</p></details>
+        </article>
+        <button type="button" class="btn-action" id="loadTmModelBtn" onclick="loadTeachableMachineModel()" hidden>
+          Load models</button>
+      </div>
+      <div class="settings-block">
+        <h3 class="settings-block-title">Update models</h3>
+        <p class="settings-note">Downloads and checks both models from <code>deploy/tm-model-sources.json</code> while the bridge keeps running. The bridge restarts, clearing counts, only if a model changed. Windows launcher on this PC required.</p>
+        <div class="settings-inline">
+          <a class="btn-action btn-update-models" href="smartstorage://update-models" onclick="beginLocalTmUpdate()" title="Downloads and checks the Front and Back models from deploy/tm-model-sources.json while the bridge keeps running. The bridge restarts (clearing counts) only if a model changed.">Update models</a>
+          <span id="tmModelUpdateStatus" role="status" aria-live="polite" class="settings-note">Updates use the Windows launcher on this PC.</span>
+        </div>
+        <details class="settings-details"><summary>Loaded versions and update sources</summary><p id="tmLoadedModelVersions" class="settings-note">Loaded TM versions: waiting for bridge.</p></details>
+      </div>
+    </section>
+
+    <!-- CCTV Calibration: status and install first, then the guided single-camera workspace. -->
+    <section class="panel settings-panel" id="cctvCameraManagerPanel" role="tabpanel" aria-labelledby="settingsTab-calibration" data-settings-panel="calibration" hidden>
+      <div id="cctvCamerasSection"></div>
+      <div class="panel-header">
+        <div>
+          <h2 class="panel-title">CCTV calibration</h2>
+          <p class="panel-desc">Draw the shelf regions for all three cameras, then install them on the bridge together.</p>
+        </div>
+        <span class="badge badge-nochange" id="bridgeCctvBadge" role="status" title="CCTV processing on the bridge. It runs automatically, even with this page closed.">Bridge CCTV: checking&hellip;</span>
+      </div>
+      <div class="calib-source-note">
+        <p><strong>Saved in this browser</strong>Regions you draw here. The bridge does not use them until you install them.</p>
+        <p><strong>Active on the bridge</strong>The installed set the bridge counts with now. Load it here to edit or check it.</p>
+      </div>
+
+      <section class="cctv-tools" aria-label="CCTV setup">
+      <div id="cctvCalibrationReadiness" class="cctv-calib">
+        <div class="cctv-calib-head">
+          <div>
+            <h3 id="cctvCalibrationHeading">Camera calibration</h3>
+            <p>Calibrate all three cameras, then install them together. Export and Install always use the full set, whichever camera is selected.</p>
+          </div>
+          <div class="cctv-calib-progress">
+            <strong id="cctvCalibrationProgress">Checking…</strong>
+            <progress id="cctvCalibrationProgressBar" max="3" value="0" aria-labelledby="cctvCalibrationProgress"></progress>
+          </div>
+        </div>
+        <p id="cctvCalibrationGuidance" class="cctv-calib-guide" aria-live="polite">Checking saved regions…</p>
+        <ul id="cctvCalibrationCameraList" class="cctv-readiness-list" aria-labelledby="cctvCalibrationHeading"></ul>
+        <div class="cctv-calib-foot">
+          <div>
+            <p id="cctvCalibrationBlockedReason">Checking saved regions…</p>
+            <p id="cctvCalibrationInstallState" class="cctv-install-state" aria-live="polite"></p>
+          </div>
+          <div class="cctv-calib-actions">
+            <button type="button" class="btn-action" onclick="importLocalRois()" title="Copy the bridge's installed regions into this browser. Uploads nothing.">Load bridge calibrations</button>
+            <button type="button" id="cctvExportCalibrationBtn" class="btn-action" onclick="exportEdgeCalibrations()" disabled aria-describedby="cctvCalibrationBlockedReason">Export file</button>
+            <button type="button" id="cctvInstallBridgeBtn" class="btn-action btn-primary-solid" onclick="installEdgeCalibrations()" disabled aria-describedby="cctvCalibrationBlockedReason">Install to Bridge</button>
+          </div>
+        </div>
+        <details class="cctv-calib-advanced">
+          <summary>Advanced calibration options</summary>
+          <div class="cctv-calib-advanced-grid">
+            <div><span>Install an exported .json file on this bridge. Camera addresses must match.</span><button type="button" class="btn-action" onclick="document.getElementById('cctvCalibrationFileInput').click()">Upload calibration file</button></div>
+            <input type="file" id="cctvCalibrationFileInput" accept=".json,application/json" hidden aria-label="Exported calibration file" onchange="uploadCalibrationFile(this)" />
+          </div>
+        </details>
+      </div>
+      </section>
+
+      <ol class="calib-steps" aria-label="Calibration steps">
+        <li><span aria-hidden="true">1</span><strong>Select camera</strong><small>Choose CCTV_01, 02 or 03</small></li>
+        <li><span aria-hidden="true">2</span><strong>Configure regions</strong><small>Calibrate ROI, draw, then save</small></li>
+        <li><span aria-hidden="true">3</span><strong>Test detection</strong><small>Optional browser pose test</small></li>
+        <li><span aria-hidden="true">4</span><strong>Apply calibration</strong><small>Install to Bridge when all 3 are ready</small></li>
+      </ol>
+
+      <div class="calib-workspace" id="cctvViewerColumn">
+        <div class="calib-side">
+          <div class="cctv-toolbar-field">
+            <label for="cctvCameraPicker">Camera</label>
+            <select id="cctvCameraPicker" class="form-control" onchange="onCctvCameraPicked(this.value)">
+              <option value="" selected disabled>Choose a camera&hellip;</option>
+              <option value="CCTV_01">CCTV_01</option>
+              <option value="CCTV_02">CCTV_02</option>
+              <option value="CCTV_03">CCTV_03</option>
+            </select>
           </div>
           <!-- Consensus is fixed at all enabled cameras; kept hidden for initCctvConsensusMode(). -->
           <select id="cctvConsensusSelect" hidden aria-hidden="true" tabindex="-1"><option value="3" selected>3</option></select>
-
-          <!-- Video Source & Tracker Controls Bar -->
-          <div class="cctv-toolbar">
-            <div class="cctv-toolbar-field">
-              <label for="cctvCameraPicker">Camera</label>
-              <select id="cctvCameraPicker" class="form-control" onchange="onCctvCameraPicked(this.value)">
-                <option value="" selected disabled>Choose a camera&hellip;</option>
-                <option value="CCTV_01">CCTV_01</option>
-                <option value="CCTV_02">CCTV_02</option>
-                <option value="CCTV_03">CCTV_03</option>
-                <option value="ALL">All 3 cameras &middot; consensus test</option>
-              </select>
-            </div>
-            <div class="cctv-toolbar-actions">
-              <button type="button" class="btn-action" id="cctvPoseToggleBtn"
-                style="border-color: var(--success); color: var(--success); background: rgba(16, 185, 129, 0.08); font-weight: 600;"
-                onclick="togglePoseTracker()">
-                &#9654; Start Pose Tracker
-              </button>
-              <button type="button" class="btn-action" id="cctvCalibrateRoiBtn"
-                style="border-color: var(--primary); color: var(--primary);"
-                onclick="onCalibrateRoiClicked()">
-                 Calibrate ROI
-              </button>
-            </div>
+          <div class="cctv-toolbar-actions calib-side-actions">
+            <button type="button" class="btn-action" id="cctvCalibrateRoiBtn"
+              style="border-color: var(--primary); color: var(--primary);"
+              onclick="onCalibrateRoiClicked()">
+               Calibrate ROI
+            </button>
+            <button type="button" class="btn-action" id="cctvPoseToggleBtn"
+              style="border-color: var(--success); color: var(--success); background: rgba(16, 185, 129, 0.08); font-weight: 600;"
+              onclick="togglePoseTracker()">
+              &#9654; Start Pose Tracker
+            </button>
           </div>
+          <p class="settings-note">Calibrate ROI opens the region tools beside the picture. Start Pose Tracker tests wrist detection in this browser only.</p>
+        </div>
 
-          <!-- Single-camera view (hidden while the three-camera consensus test runs). -->
-          <div id="cctvSingleView">
+        <!-- Single-camera preview and ROI editor stay together on Settings. -->
+        <div id="cctvSingleView" class="calib-main">
           <div id="cctvActiveSourceText" class="cctv-source-text" aria-live="polite">
             No camera selected. Choose one from the <strong>Camera</strong> list to show its feed, then use <strong>Calibrate ROI</strong>.
           </div>
@@ -2703,81 +2912,182 @@ if(typeof module!=='undefined')module.exports=ThreeCameraDashboard;
               </div>
             </div>
           </div>
+          <details class="settings-details calib-pose" id="cctvPoseDiagnostics">
+            <summary>Pose diagnostics (browser only)</summary>
+            <div class="cctv-status-row">
+              <span class="badge badge-offline" id="cctvPoseStatusBadge">Tracker Idle</span>
+              <span class="cctv-chip" title="Borrow/Return actions need all three live cameras to agree.">3-of-3 consensus</span>
+              <span id="cctvFpsText" class="cctv-fps">0 FPS</span>
+              <span id="cctvPoseDwellMeter" class="badge"
+                style="display: none; background: rgba(245, 158, 11, 0.2); border: 1px solid #f59e0b; color: #fbbf24;"></span>
+            </div>
+            <section id="visionDiagnostics" class="vision-diag" data-state="idle" aria-labelledby="visionDiagnosticsHeading">
+              <div class="vision-diag-head">
+                <h3 id="visionDiagnosticsHeading"><span class="vision-diag-dot" aria-hidden="true"></span>Vision diagnostics</h3>
+                <span class="vision-diag-tag">Browser preview
+                  <button type="button" class="vision-diag-info" aria-label="About the browser preview" aria-describedby="visionDiagnosticsTip">i</button>
+                  <span id="visionDiagnosticsTip" role="tooltip" class="vision-diag-tip">These readings come from pose detection in this browser only. Reaching the dwell threshold here is not a Borrow or Return; authoritative actions appear in Live Activity.</span>
+                </span>
+              </div>
+              <div class="vision-diag-grid">
+                <div class="vision-diag-cell"><span class="vision-diag-label">Model</span><strong>YOLO11n-Pose</strong><small>ONNX · runs in this browser</small></div>
+                <div class="vision-diag-cell" data-part="wrists"><span class="vision-diag-label">Wrist tracking</span><strong id="cctvWristStateText">Not tracking</strong><small id="cctvWristsText">None</small></div>
+                <div class="vision-diag-cell" data-part="dwell"><span class="vision-diag-label">ROI dwell</span><strong id="cctvDwellStatusText">Idle (0.0s)</strong>
+                  <progress id="cctvDwellProgress" max="1" value="0" aria-label="Dwell progress toward the threshold"></progress><small id="cctvDwellThresholdText">Threshold 1.2 s</small></div>
+                <div class="vision-diag-cell"><span class="vision-diag-label">Latest event</span><strong id="cctvLastTriggerText">None</strong></div>
+              </div>
+              <p id="cctvTrackingHelp" role="status" class="vision-diag-help">Save camera regions and exit calibration before testing wrist dwell.</p>
+            </section>
+          </details>
+        </div>
+      </div>
+    </section>
 
-          <!-- Vision diagnostics: browser preview only; never a confirmed Borrow/Return. -->
-          <section id="visionDiagnostics" class="vision-diag" data-state="idle" aria-labelledby="visionDiagnosticsHeading">
-            <div class="vision-diag-head">
-              <h3 id="visionDiagnosticsHeading"><span class="vision-diag-dot" aria-hidden="true"></span>Vision diagnostics</h3>
-              <span class="vision-diag-tag">Browser preview
-                <button type="button" class="vision-diag-info" aria-label="About the browser preview" aria-describedby="visionDiagnosticsTip">i</button>
-                <span id="visionDiagnosticsTip" role="tooltip" class="vision-diag-tip">These readings come from pose detection in this browser only. Reaching the dwell threshold here is not a Borrow or Return; authoritative actions appear in Live Activity.</span>
-              </span>
+    <!-- ESP32 Cameras: one compartment-based workspace for Front/Back previews, connections and pictures. -->
+    <section class="panel settings-panel" id="esp32CamerasPanel" role="tabpanel" aria-labelledby="settingsTab-esp32" data-settings-panel="esp32" hidden>
+      <div class="panel-header">
+        <div>
+          <h2 class="panel-title">ESP32 cameras</h2>
+          <p class="panel-desc">Front and Back cameras for each compartment. <strong>Diagnostic previews do not update confirmed inventory.</strong></p>
+        </div>
+        <div class="settings-inline">
+          <span class="badge" id="tmStatusBadge" title="Front and Back models loaded on the bridge"><span class="pulse-dot"></span><span data-model-ready-text>Models: unknown</span></span>
+          <button type="button" class="btn-action" id="probeAllNodesBtn" onclick="probeAllEsp32CameraNodes()">Check camera connections</button>
+        </div>
+      </div>
+      <div id="esp32ShelfPicker" class="esp32-shelf-picker" role="group" aria-label="Choose a compartment"></div>
+      <p class="settings-note esp32-status-key">Connection: the camera answered Check camera connections. Picture: a recent capture reached the bridge. MQTT: heartbeat messages. Each is checked separately; Not checked means no evidence yet.</p>
+
+      <div class="tester-grid">
+        <div class="tester-preview-col">
+          <div class="dual-preview-grid">
+            <!-- CAM 1 Back Box -->
+            <div class="cam-box" id="backCamBox">
+              <span class="cam-badge-tag"> Back CAM1</span>
+              <div id="backPlaceholder" class="snapshot-placeholder">
+                <span>Waiting for Cam 1...</span>
+              </div>
+              <img id="backPreviewImg" src="" crossOrigin="anonymous" alt="CAM 1 Back Preview" style="display:none;" />
+              <span id="backPredBadge" class="cam-pred-badge" style="display:none;">Back: Ready</span>
             </div>
-            <div class="vision-diag-grid">
-              <div class="vision-diag-cell"><span class="vision-diag-label">Model</span><strong>YOLO11n-Pose</strong><small>ONNX · runs in this browser</small></div>
-              <div class="vision-diag-cell" data-part="wrists"><span class="vision-diag-label">Wrist tracking</span><strong id="cctvWristStateText">Not tracking</strong><small id="cctvWristsText">None</small></div>
-              <div class="vision-diag-cell" data-part="dwell"><span class="vision-diag-label">ROI dwell</span><strong id="cctvDwellStatusText">Idle (0.0s)</strong>
-                <progress id="cctvDwellProgress" max="1" value="0" aria-label="Dwell progress toward the threshold"></progress><small id="cctvDwellThresholdText">Threshold 1.2 s</small></div>
-              <div class="vision-diag-cell"><span class="vision-diag-label">Latest event</span><strong id="cctvLastTriggerText">None</strong></div>
+
+            <!-- CAM 2 Front Box -->
+            <div class="cam-box" id="frontCamBox">
+              <span class="cam-badge-tag"> Front CAM2</span>
+              <div id="frontPlaceholder" class="snapshot-placeholder">
+                <span>Waiting for Cam 2...</span>
+              </div>
+              <img id="frontPreviewImg" src="" crossOrigin="anonymous" alt="CAM 2 Front Preview"
+                style="display:none;" />
+              <span id="frontPredBadge" class="cam-pred-badge" style="display:none;">Front: Ready</span>
             </div>
-            <p id="cctvTrackingHelp" role="status" class="vision-diag-help">Save camera regions and exit calibration before testing wrist dwell.</p>
-          </section>
           </div>
 
-          <!-- Three-camera consensus test: TEST ONLY, never posts votes, ESP32 captures or inventory changes. -->
-          <section id="cctvConsensusTest" class="cctv-consensus-test" hidden aria-label="Three-camera consensus test">
-            <div class="cctv-consensus-head">
-              <div>
-                <h3>Three-camera consensus test</h3>
-                <span>TEST ONLY: no vote, ESP32 capture or inventory change is sent. Reach into one shelf for at least 1.2&nbsp;s.
-                  CCTV_01 and CCTV_02 must agree on the shelf and action while CCTV_03 sees someone at the rack, all within 4&nbsp;s.</span>
-              </div>
-              <div class="cctv-toolbar-actions">
-                <button type="button" class="btn-action" onclick="startConsensusTest()">&#8635; Restart test</button>
-                <button type="button" class="btn-action" onclick="stopConsensusTest()">&#9632; Stop test</button>
-              </div>
-            </div>
-            <div id="diagnosticConsensusStatus" class="cctv-consensus-status"></div>
-            <div id="threeCameraCards"></div>
-          </section>
+          <div class="capture-time"><span id="previewOverlayText"
+                style="font-size: 11px; font-family: var(--font-mono); color: var(--primary);">Live Preview Idle</span></div>
+          <details class="diagnostic-section"><summary>Combined view</summary>
+          <!-- Stitched Combined [BACK CAM | FRONT CAM] View -->
+          <div
+            style="background: var(--surface-card); border: 1px solid var(--border); border-radius: 10px; padding: 12px; margin-bottom: 14px;">
+            <div style="display: flex; justify-content: space-between; align-items: center; margin-bottom: 8px;">
+              <span style="font-size: 13px; font-weight: 600; color: var(--text-muted);">Back / Front comparison</span>
 
-          <section class="cctv-tools" aria-label="CCTV setup">
-          <div id="cctvCalibrationReadiness" class="cctv-calib">
-            <div class="cctv-calib-head">
-              <div>
-                <h3 id="cctvCalibrationHeading">Camera calibration</h3>
-                <p>Calibrate all three cameras, then install them together. Export and Install always use the full set, whichever camera is selected.</p>
-              </div>
-              <div class="cctv-calib-progress">
-                <strong id="cctvCalibrationProgress">Checking…</strong>
-                <progress id="cctvCalibrationProgressBar" max="3" value="0" aria-labelledby="cctvCalibrationProgress"></progress>
-              </div>
             </div>
-            <p id="cctvCalibrationGuidance" class="cctv-calib-guide" aria-live="polite">Checking saved regions…</p>
-            <ul id="cctvCalibrationCameraList" class="cctv-readiness-list" aria-labelledby="cctvCalibrationHeading"></ul>
-            <div class="cctv-calib-foot">
-              <div>
-                <p id="cctvCalibrationBlockedReason">Checking saved regions…</p>
-                <p id="cctvCalibrationInstallState" class="cctv-install-state" aria-live="polite"></p>
+            <div class="preview-canvas-box" id="previewContainer" style="max-height: 240px;">
+              <div id="previewPlaceholder" class="snapshot-placeholder">
+                <span>Run preview to capture both pictures.</span>
               </div>
-              <div class="cctv-calib-actions">
-                <button type="button" id="cctvExportCalibrationBtn" class="btn-action" onclick="exportEdgeCalibrations()" disabled aria-describedby="cctvCalibrationBlockedReason">Export file</button>
-                <button type="button" id="cctvInstallBridgeBtn" class="btn-action btn-primary-solid" onclick="installEdgeCalibrations()" disabled aria-describedby="cctvCalibrationBlockedReason">Install to Bridge</button>
-              </div>
+              <img id="livePreviewImg" src="" crossOrigin="anonymous" alt="Combined Stitched View"
+                style="display:none;" />
             </div>
-            <details class="cctv-calib-advanced">
-              <summary>Advanced calibration options</summary>
-              <div class="cctv-calib-advanced-grid">
-                <div><span>Install an exported .json file on this bridge. Camera addresses must match.</span><button type="button" class="btn-action" onclick="document.getElementById('cctvCalibrationFileInput').click()">Upload calibration file</button></div>
-                <div><span>Copy the bridge's installed regions into this browser. Uploads nothing.</span><button type="button" class="btn-action" onclick="importLocalRois()">Load bridge calibrations</button></div>
-                <input type="file" id="cctvCalibrationFileInput" accept=".json,application/json" hidden aria-label="Exported calibration file" onchange="uploadCalibrationFile(this)" />
-              </div>
+          </div>
+
+          </details>
+          <details class="prediction-details"><summary>Prediction details</summary><div id="tmDiagnostics" style="display:none; padding:12px; border:1px solid var(--border); border-radius:8px;"></div>
+
+          <!-- Prominent status banner -->
+          <div id="previewProcessorBanner" role="status">Checking bridge connection...</div>
+          <div id="previewModeBadge">No observation</div>
+          </details>
+          <div id="tmLivePredictionBanner"
+            style="display: block; background: #0b1528; border: 1px solid var(--primary); padding: 12px 16px; border-radius: 8px; font-size: 13px; font-family: var(--font-mono); color: var(--primary); box-shadow: 0 4px 15px rgba(56, 189, 248, 0.1);">
+            Waiting for a diagnostic preview
+          </div>
+          <p class="diagnostic-label">Preview only &mdash; does not update inventory</p>
+          <div class="esp32-slot-strip" id="esp32SlotStrip" aria-live="polite"></div>
+        </div>
+
+        <div class="tester-controls-col">
+          <div class="settings-control-card">
+            <h3>Preview this compartment</h3>
+            <div class="form-group" hidden>
+              <label for="refShelfSelect">Shelf</label>
+              <select id="refShelfSelect" class="form-control" onchange="onTargetShelfChange()">
+                <option value="SHELF_R1_C1">Compartment C1</option>
+                <option value="SHELF_R1_C2">Compartment C2</option>
+                <option value="SHELF_R1_C3">Compartment C3</option>
+              </select>
+            </div>
+            <button type="button" class="btn-primary" style="height: 40px; justify-content: center; width: 100%;"
+              id="diagnosticPreviewButton" disabled title="Checking bridge connection" onclick="fetchLiveAnglePreview({runMode: 'diagnostic'})">
+               Run preview
+            </button>
+            <p class="automatic-validation-note">Inventory checks run automatically<br><span>Preview runs do not update confirmed counts under Shelf inventory.</span></p>
+            <details class="diagnostic-section"><summary>Camera addresses</summary>
+            <div class="form-group" style="margin-bottom: 12px;">
+              <label for="refEspIpInput">Back camera</label>
+              <input type="text" id="refEspIpInput" class="form-control" placeholder="192.168.0.201"
+                value="192.168.0.201" readonly />
+            </div>
+
+            <div class="form-group" style="margin-bottom: 12px;">
+              <label for="refEspIp2Input">Front camera</label>
+              <input type="text" id="refEspIp2Input" class="form-control" placeholder="192.168.0.202"
+                value="192.168.0.202" readonly />
+            </div>
+
+            <p class="panel-desc">Saved camera addresses. Use Check camera connections at the top of this tab.</p>
+
             </details>
+              <details class="diagnostic-section"><summary>Training capture</summary>
+              <div class="training-controls">
+              <div class="training-field">
+                <div class="training-field-head">
+                  <label for="tmBatchCount">Training batch pairs</label>
+                  <span id="tmBatchSummaryPill" class="training-batch-pill">8 pairs = 16 pictures &bull; ~26s</span>
+                </div>
+                <select id="tmBatchCount" onchange="updateTrainingBatchPlan()"><option>8</option><option>16</option><option>24</option><option>32</option></select>
+              </div>
+              <div class="training-field">
+                <label for="tmBatchFront">Verified front label</label>
+                <select id="tmBatchFront" onchange="updateTrainingBatchPlan()"><option value="">Choose physical scenario</option><option>Front_111</option><option>Front_110</option><option>Front_100</option><option>Front_011</option><option>Front_010</option><option>Front_000</option></select>
+              </div>
+              <div class="training-field">
+                <label for="tmBatchBack">Verified back label</label>
+                <select id="tmBatchBack" onchange="updateTrainingBatchPlan()"><option value="">Choose physical scenario</option><option>Back_11X</option><option>Back_X01</option><option>Back_100</option><option>Back_000</option></select>
+              </div>
+              <small id="tmBatchPlan">8 pairs = 16 training pictures, about 26 seconds. Keep the arrangement unchanged. Raw lighting, boost OFF, full-frame 224 x 224; no inventory write.</small>
+              <div id="tmBatchLabelCheck" role="status" aria-live="polite"></div>
+              <button type="button" id="tmBatchButton" class="btn-action" disabled title="Checking bridge" onclick="captureTMTrainingBatch()">Capture Training Batch (Back + Front ZIPs)</button>
+              <button type="button" id="tmBatchCancel" class="btn-action" disabled onclick="cancelTMTrainingBatch()">Cancel Batch</button>
+              <div id="tmBatchAvailability" role="status" aria-live="polite">Waiting for bridge status before training capture.</div>
+              <progress id="tmBatchProgress" max="1" value="0" hidden style="width:100%" aria-label="Training pairs captured"></progress>
+              <div id="tmBatchStatus" role="status" aria-live="polite"></div>
+              <div id="tmBatchDownload"></div>
+              </div></details>
           </div>
-          </section>
         </div>
       </div>
 
+      <!-- All 6 cameras (formerly the ESP32 CAMs page): read-only registration check, probes and cached pictures. -->
+      <details class="esp32-overview" id="all-cameras" ontoggle="onEsp32OverviewToggle(this)">
+        <summary>All cameras: saved pictures and device details</summary>
+        <p class="esp32-overview-intro">Latest saved scan pictures. A saved picture does not mean the camera is connected now. Select a picture to enlarge.</p>
+        <div class="esp32-overview-actions">
+          <details><summary>Configuration details</summary><span id="ignoredCameraRows"></span></details>
+        </div>
+        <div id="esp32CameraManagerGrid"></div>
+      </details>
     </section>
 
     </div>
@@ -2797,6 +3107,14 @@ if(typeof module!=='undefined')module.exports=ThreeCameraDashboard;
         <button type="submit" class="btn-action roi-exit-yes" value="yes">Yes</button>
       </div>
     </form>
+  </dialog>
+
+  <dialog id="inventoryDetailsDialog" class="inv-drawer" aria-labelledby="inventoryDetailsTitle">
+    <div class="inv-drawer-head">
+      <h2 id="inventoryDetailsTitle">Compartment details</h2>
+      <form method="dialog"><button type="submit" class="btn-action" aria-label="Close details">Close</button></form>
+    </div>
+    <div id="inventoryDetailsBody" class="inv-details-body"></div>
   </dialog>
 
   <dialog id="esp32PictureDialog" aria-labelledby="esp32PictureCaption">
@@ -5241,87 +5559,228 @@ Runs automatically with the bridge, even with this page closed. "Tracker" is the
       const runtime=status?.runtime || comp;
       const exact=Number.isInteger(view.quantity);
       const range=view.state==='Ready Limited' && runtime.precision==='RANGE' && Array.isArray(runtime.count_range);
-      const kept=status?.native && status.state==='Ready' && runtime.state==='Ready' && runtime.count_check_unverified===true ? runtime.baseline : null;
-      const lastKnown=!exact && !range && (Number.isInteger(kept?.total) || Array.isArray(kept?.count_range));
+      // Without a current verified count, show the last count the bridge still holds (never verified); "Unknown" only when there is none.
+      const unverifiedBaseline=status?.native && status.state==='Ready' && runtime.state==='Ready' && runtime.count_check_unverified===true ? runtime.baseline : null;
+      const hasAmount=record=>Number.isInteger(record?.total) || Array.isArray(record?.count_range);
+      const kept=hasAmount(unverifiedBaseline)?unverifiedBaseline:hasAmount(runtime.historical)?runtime.historical:null;
+      const lastKnown=!exact && !range && kept!==null;
       const value=exact?String(view.quantity):range?runtime.count_range.join('\u2013'):lastKnown?(Number.isInteger(kept.total)?String(kept.total):kept.count_range.join('\u2013')):'Unknown';
       const trust=exact?'Verified count':range?'Verified range':lastKnown?'Last known - not verified':'No verified count';
-      const checked=(exact || range || lastKnown) && Number.isFinite(runtime.observed_at) ? `${runtime.cctv_enabled===false?'Last counted (CCTV stopped)':'Checked'} ${new Date(runtime.observed_at*1000).toLocaleTimeString()}` : 'Waiting for a verified scan';
+      const checkedAt=lastKnown && kept===runtime.historical && Number.isFinite(kept.observed_at)?kept.observed_at:runtime.observed_at;
+      const checked=(exact || range || lastKnown) && Number.isFinite(checkedAt) ? `${lastKnown && kept===runtime.historical?'Last counted':runtime.cctv_enabled===false?'Last counted (CCTV stopped)':'Checked'} ${new Date(checkedAt*1000).toLocaleTimeString()}` : 'Waiting for a verified scan';
       const reason=view.reason || status?.reason || (!exact && !range ? view.display : '') || '';
       return {value,trust,checked,reason,hasCount:exact || range || lastKnown,range};
     }
+    // Display only: heartbeats, capture freshness and explicit connection checks are independent.
+    function inventoryCameraHealth(comp) {
+      const online = bridgeStatus.online===true;
+      const mqttCount = Number(comp.mqtt_cameras_online);
+      const mqttKnown = online && comp.mqtt_cameras_online!=null && Number.isFinite(mqttCount);
+      const pictureKnown = online && typeof comp.http_capture_recent==='boolean';
+      const mqtt = {text:mqttKnown?`MQTT ${mqttCount}/2 cameras`:'MQTT Unknown',tone:mqttKnown?(mqttCount===2?'good':'warn'):'unknown'};
+      const picture = {text:pictureKnown?`HTTP: ${comp.http_capture_recent?'Recent':'Not recent'}`:'HTTP: Unknown',tone:pictureKnown?(comp.http_capture_recent?'good':'warn'):'unknown'};
+      const registrations = typeof fixedCameraRegistrations==='function' ? fixedCameraRegistrations(esp32CameraNodesList) : [];
+      const cameras = ['Front','Back'].map(role => {
+        const deviceId = `ESP32_R1_${comp.shelf_id.replace('SHELF_R1_','')}_CAM${role==='Back'?1:2}`;
+        const slot = registrations.find(slot => slot.device_id===deviceId);
+        const probe = typeof esp32ProbeResults!=='undefined' ? esp32ProbeResults.get(deviceId) : null;
+        // Match the existing overview's registration/IP guard. Saved rows and cached pictures prove nothing.
+        const checked = slot?.status==='Registered' && probe?.ip===slot.ip_address;
+        const state = online && checked && typeof esp32HttpState==='function' ? esp32HttpState(deviceId) : {text:'Not checked',tone:'unknown'};
+        const text = state.text==='Not checked'?'Unknown':state.text==='No response'?'Disconnected':state.text;
+        const checkedAt = checked && Number.isFinite(probe.checkedAt) ? new Date(probe.checkedAt).toLocaleTimeString() : null;
+        return {role,deviceId,label:slot?.label || deviceId,text,tone:state.tone,checkedAt};
+      });
+      const badge = state => `<span class="inv-health-badge" data-tone="${state.tone}">${readinessText(state.text)}</span>`;
+      const drawerRow = (label, state) => `<div><dt>${readinessText(label)}</dt><dd><span class="inv-health-badge" data-tone="${state.tone}">${readinessText(state.text)}</span></dd></div>`;
+      return {
+        drawerMarkup:`<dl class="inv-health-rows">${drawerRow('MQTT',{...mqtt,text:mqtt.text.replace(/^MQTT /,'')})}${drawerRow('Capture freshness',{...picture,text:picture.text.replace(/^HTTP: /,'')})}${cameras.map(camera => drawerRow('HTTP '+camera.role,camera)).join('')}${drawerRow('Latency',{text:'Unavailable',tone:'unknown'})}</dl>`,
+        markup:`<section class="inv-camera-health" aria-label="Camera health for ${readinessText(comp.shelf_id)}">
+              <div class="inv-health-heading"><h4>Camera health</h4><span>Latency unavailable</span></div>
+              <div class="inv-health-badges">${badge(mqtt)}${badge(picture)}</div>
+              ${cameras.map(camera => `<div class="esp32-shelf-row"><span title="${readinessText(camera.deviceId)}">${camera.role} · ${readinessText(camera.label)}</span><b data-tone="${camera.tone}" title="${readinessText(camera.checkedAt?'Last connection check: '+camera.checkedAt:'No connection check recorded')}">${readinessText(camera.text)}</b></div>`).join('')}
+            </section>`,
+        details:`<h4>Camera connection checks</h4>${cameras.map(camera => `<p>${camera.role} · ${readinessText(camera.deviceId)}: ${readinessText(camera.text)}<br>${readinessText(camera.checkedAt?'Last checked '+camera.checkedAt:'No connection check recorded')}</p>`).join('')}<p>Per-camera response latency: Unavailable. Connection checks do not report latency or a slow-response classification. Picture freshness and MQTT heartbeats are separate from connection checks.</p>`
+      };
+    }
     function renderCompartments(items) {
+      const summaryHost = document.getElementById('inventorySummary');
       if (!items || items.length === 0) {
         compartmentsGrid.innerHTML = `
           <div style="grid-column: 1 / -1; text-align: center; padding: 40px; color: var(--text-muted);">
             No local shelf bindings available. Check bridge connectivity and ESP32 device assignments.
           </div>
         `;
+        if (summaryHost) summaryHost.innerHTML = '';
         return;
       }
 
       // Keep disclosure choices while telemetry refreshes the shelf cards.
       const openDetails = new Set(Array.from(compartmentsGrid.querySelectorAll?.('details[data-disclosure][open]') || []).map(node => node.dataset.disclosure));
-      compartmentsGrid.innerHTML = items.map((comp) => {
-        const mqttCount = Number(comp.mqtt_cameras_online) || 0;
-        const isOnline = mqttCount === 2;
-        const view=runtimeInventoryView(comp,shelfOperatingStates[comp.shelf_id]);
-        const qty=view.quantity;
-        const qtyText=view.label;
+      // Presentation only: every value comes from runtimeInventoryView / shelfCardPresentation and shelf telemetry.
+      const firstSentence = text => String(text || '').replace(/^Latest check not verified:\s*/, '').split(/(?<=[.!?])\s/)[0].trim();
+      const cards = items.map((comp) => {
+        const status = shelfOperatingStates[comp.shelf_id];
+        const runtime = status?.runtime || comp;
+        const view=runtimeInventoryView(comp,status);
         const maxQty = comp.max_capacity ?? 5;
-        const presentation=shelfCardPresentation(comp,shelfOperatingStates[comp.shelf_id],view);
-
-        let slotPillsHtml = '';
-        for (let i = 1; i <= maxQty; i++) {
-          slotPillsHtml += `<div class="slot-pill ${qty!==null && i <= qty ? 'active' : ''}"></div>`;
-        }
-
-        return `
-          <div class="compartment-card ${isOnline ? 'online' : ''}">
-            <div class="card-top">
-              <div>
-                <div class="card-title">Compartment ${readinessText(comp.shelf_id.replace('SHELF_R1_',''))}</div>
-                <div class="card-subtitle">ESP32 Node (${readinessText(comp.shelf_id)})</div>
-
-              </div>
-              <div>
-                <span class="badge ${isOnline ? 'badge-online' : 'badge-offline'}">MQTT ${mqttCount}/2 cameras</span>
-                <span class="badge ${comp.http_capture_recent ? 'badge-online' : 'badge-offline'}">${comp.http_capture_recent ? 'HTTP capture recent' : 'HTTP capture not recent'}</span>
-              </div>
+        const presentation=shelfCardPresentation(comp,status,view);
+        const name = comp.shelf_id.replace('SHELF_R1_','');
+        const kind = presentation.trust==='Verified count'?'verified':presentation.trust==='Verified range'?'range':presentation.hasCount?'last-known':'none';
+        const pausedPrefix = 'Actions paused:';
+        const paused = typeof view.actions==='string' && view.actions.startsWith(pausedPrefix);
+        const pausedReason = paused ? view.actions.slice(pausedPrefix.length).trim() : '';
+        const actionState = !view.actions ? 'Monitoring only' : view.actionsReady ? 'Available' : 'Paused';
+        const countState = {verified:'Verified',range:'Uncertain range','last-known':'Not verified (last known)',none:'Unavailable'}[kind];
+        // Primary status is derived from the existing count, readiness and action state; never "Ready" while actions are paused.
+        // Friendly label only; exact runtime statuses stay in the details drawer. Red is kept for a reported camera failure.
+        const fullReason = presentation.reason || '';
+        const cameraFailure = /offline|disconnected|unreachable/i.test(fullReason) && ['Held','Unavailable','Offline'].includes(String(view.state));
+        let primary, tone;
+        if (kind==='verified' && view.actionsReady!==false) [primary,tone] = ['Ready','good'];
+        else if (cameraFailure) [primary,tone] = ['Needs Attention','bad'];
+        else if (kind==='none' && /Starting|Scanning|Waiting/i.test(String(view.state||''))) [primary,tone] = ['Counting…','unknown'];
+        else if (kind==='none' && !view.state) [primary,tone] = ['Unknown','unknown'];
+        else [primary,tone] = ['Needs Verification','warn'];
+        const shortReason = kind==='verified' || kind==='range' ? (paused ? firstSentence(pausedReason) : '') : firstSentence(fullReason);
+        // Slot states only from the verified baseline; anything unverified or hidden stays Unknown.
+        const slots = (kind==='verified' || kind==='range') && Array.isArray(runtime.baseline?.slots) && runtime.baseline.slots.length===5 ? runtime.baseline.slots : null;
+        const slotState = i => { const v = slots ? slots[i] : null; return v===1 ? 'occupied' : v===0 ? 'empty' : 'unknown'; };
+        const slotNames = ['F1','M1','M2','B1','B2'];
+        const bar = slots
+          ? slotNames.map((label,i) => `<span class="inv-seg" data-slot-state="${slotState(i)}" title="${label}: ${slotState(i)}"></span>`).join('')
+          : Array.from({length:maxQty}, () => '<span class="inv-seg" data-slot-state="unknown"></span>').join('');
+        const occupied = slots ? slots.filter(v => v===1).length : null, unknown = slots ? slots.filter(v => v!==0 && v!==1).length : maxQty;
+        const barLabel = slots ? `Occupancy: ${occupied} occupied, ${unknown} unknown, of ${slots.length} slots` : 'Occupancy unknown: no verified slot reading';
+        const cell = i => `<li data-slot-state="${slotState(i)}"><b>${slotNames[i]}</b><span>${{occupied:'Occupied',empty:'Empty',unknown:'Unknown'}[slotState(i)]}</span></li>`;
+        const cameraHealth = inventoryCameraHealth(comp);
+        const mqttCount = Number(comp.mqtt_cameras_online);
+        const mqttText = comp.mqtt_cameras_online==null || !Number.isFinite(mqttCount) ? 'Unknown' : `${mqttCount}/2 cameras sending heartbeats`;
+        const pictureText = typeof comp.http_capture_recent!=='boolean' ? 'Unknown' : comp.http_capture_recent ? 'Recent capture received' : 'No recent capture';
+        const http = role => typeof esp32HttpState==='function' ? esp32HttpState(`ESP32_R1_${name}_CAM${role==='Back'?1:2}`).text : 'Not checked';
+        const detailsMarkup = `<div class="inv-details-content">
+                  <section class="inv-details-section" aria-label="Overview">
+                    <h4>Overview</h4>
+                    <div class="inv-overview" data-count-state="${kind}">
+                      <div class="inv-overview-top"><strong>Compartment ${readinessText(name)}</strong><span class="inv-status" data-tone="${tone}">${readinessText(primary)}</span></div>
+                      <span class="inv-count-label">${readinessText(presentation.trust)}</span>
+                      <div class="inv-detail-count"><strong>${readinessText(presentation.value)}</strong>${presentation.hasCount?`<span>/ ${readinessText(maxQty)} boxes</span>`:''}</div>
+                      <p class="count-checked">${readinessText(presentation.checked)}</p>
+                      <dl class="inv-states">
+                        <div><dt>Count status</dt><dd>${readinessText(countState)}</dd></div>
+                        <div><dt>Compartment status</dt><dd>${readinessText(view.state || 'Unknown')}</dd></div>
+                        <div><dt>Action status</dt><dd>${readinessText(actionState)}</dd></div>
+                      </dl>
+                    </div>
+                  </section>
+                  <section class="inv-details-section" aria-label="Slot layout">
+                    <h4>Slot layout</h4>
+                    ${!slots?'<p class="inv-section-note">No verified reading</p>':presentation.range?'<p class="inv-section-note">B1 hidden · uncertain range</p>':''}
+                    <div class="inv-slot-layout" aria-label="Slot layout: upper row M2, B2; lower row F1, M1, B1">
+                      <ul class="inv-slot-row is-upper"><li class="inv-slot-gap" aria-hidden="true"></li>${cell(2)}${cell(4)}</ul>
+                      <ul class="inv-slot-row">${cell(0)}${cell(1)}${cell(3)}</ul>
+                      <p class="inv-slot-axis"><span>Front</span><span>Back</span></p>
+                    </div>
+                    <ul class="inv-slot-legend" aria-label="Slot legend">
+                      <li><span class="inv-seg" data-slot-state="occupied" aria-hidden="true"></span>Occupied</li>
+                      <li><span class="inv-seg" data-slot-state="empty" aria-hidden="true"></span>Empty</li>
+                      <li><span class="inv-seg" data-slot-state="unknown" aria-hidden="true"></span>Unknown</li>
+                    </ul>
+                  </section>
+                  <section class="inv-details-section" aria-label="Camera health">
+                    <h4>Camera health</h4>
+                    ${cameraHealth.drawerMarkup}
+                  </section>
+                  <section class="inv-details-section" aria-label="Count history">
+                    <h4>Count history</h4>
+                    <p>${readinessText(firstSentence(view.display || view.label))}</p>
+                  </section>
+                  <section class="inv-details-section" aria-label="Device details">
+                    <h4>Device details</h4>
+                    <dl class="inv-device-facts">
+                      <div><dt>Shelf ID</dt><dd class="mono">${readinessText(comp.shelf_id)}</dd></div>
+                      <div><dt>Wi-Fi signal</dt><dd>${comp.rssi_dbm != null ? readinessText(comp.rssi_dbm)+' dBm' : 'Unknown'}</dd></div>
+                      <div><dt>Memory</dt><dd>${comp.free_heap_bytes ? Math.round(comp.free_heap_bytes / 1024) + ' KB free' : 'Unknown'}</dd></div>
+                      <div><dt>Front address</dt><dd class="mono">${readinessText(comp.secondary_ip_address || 'Unknown')}</dd></div>
+                      <div><dt>Back address</dt><dd class="mono">${readinessText(comp.ip_address || 'Unknown')}</dd></div>
+                    </dl>
+                  </section>
+                  <details class="inv-advanced">
+                    <summary>Advanced diagnostics</summary>
+                    <div class="inv-advanced-content">
+                      <h5>Verification notes</h5>
+                      ${paused?`<p><strong>Actions paused:</strong> ${readinessText(pausedReason)}</p>`:''}
+                      ${fullReason?`<p>${readinessText(fullReason)}</p>`:''}
+                      ${status?.reason?`<p>Status note: ${readinessText(status.reason)}</p>`:''}
+                      <h5>Count diagnostics</h5>
+                      <p>${readinessText(view.display || view.label)}</p><p>${readinessText(view.details)}</p>
+                      <h5>Reported shelf telemetry</h5>
+                      <p>MQTT heartbeat: ${readinessText(mqttText)}<br>Latest picture: ${readinessText(pictureText)}<br>HTTP reachability: Back ${readinessText(http('Back'))} · Front ${readinessText(http('Front'))}</p>
+                      ${cameraHealth.details}
+                    </div>
+                  </details>
+                </div>`;
+        return {kind,name,shelf:comp.shelf_id,detailsMarkup,qty:view.quantity,primary,needsAttention:tone!=='good',value:presentation.value,markup:`
+          <article class="compartment-card inv-card" data-count-state="${kind}" aria-label="Compartment ${readinessText(name)}">
+            <div class="inv-card-top">
+              <h3 class="card-title">Compartment ${readinessText(name)}</h3>
+              <span class="inv-status" data-tone="${tone}">${readinessText(primary)}</span>
             </div>
-
-            <!-- Stats & Capacity -->
-            <div class="card-stats">
-              <div class="stat-item">
-                <p class="count-trust">${readinessText(presentation.trust)}</p>
-                <div class="rack-count"><span class="stat-val qty">${readinessText(presentation.value)}</span>${presentation.hasCount?'<span class="count-unit">boxes</span>':''}</div>
-                <p class="count-capacity">Capacity ${readinessText(maxQty)}${presentation.range?' ? Exact count unknown; B1 hidden':''}</p>
-                <p class="count-checked">${readinessText(presentation.checked)}</p>
-                <p class="shelf-readiness">Readiness: ${readinessText(view.state)}</p>
-                ${presentation.reason?`<p class="shelf-hold-reason">${readinessText(presentation.reason)}</p>`:''}
-                <details class="shelf-details" data-disclosure="${readinessText(comp.shelf_id)}:count"><summary>Count details</summary><p>${readinessText(view.display || view.label)}</p><p>${readinessText(view.details)}</p></details>
-                <div class="slot-bar">${slotPillsHtml}</div>
-              </div>
-              <div class="stat-item">
-                <details class="shelf-details" data-disclosure="${readinessText(comp.shelf_id)}:device"><summary>Device details</summary>
-                <p>ESP32 Node (${readinessText(comp.shelf_id)})</p>
-                <span class="stat-lbl">Wi-Fi / address</span>
-                <span class="stat-val" style="font-size:13px">${comp.rssi_dbm != null ? readinessText(comp.rssi_dbm)+' dBm' : 'Unknown'}</span>
-                <p style="font-family:var(--font-mono)">Back: ${readinessText(comp.ip_address || 'Unknown')}<br>Front: ${readinessText(comp.secondary_ip_address || 'Unknown')}</p></details>
-              </div>
+            <div class="inv-count" data-count-state="${kind}">
+              <span class="inv-count-label">${kind==='verified'?'Verified count':kind==='range'?'Uncertain range':kind==='last-known'?'Last known · not verified':'No count yet'}</span>
+              <div class="rack-count"><span class="stat-val qty">${readinessText(presentation.value)}</span>${presentation.hasCount?`<span class="count-unit">/ ${readinessText(maxQty)} boxes</span>`:''}</div>
             </div>
-
-            <div class="card-footer">
-              <div style="font-size: 11px; color: var(--text-muted);">
-                <details data-disclosure="${readinessText(comp.shelf_id)}:memory"><summary>Memory</summary><span>${comp.free_heap_bytes ? Math.round(comp.free_heap_bytes / 1024) + ' KB free' : 'Unknown'}</span></details>
-              </div>
-              <div class="shelf-action-status">
-                <span>${view.actions?(view.actions.startsWith('Actions paused:')?`<strong class="action-paused-prefix">Actions paused:</strong>${readinessText(view.actions.slice('Actions paused:'.length))}`:readinessText(view.actions)):'Action status: monitoring only'}</span>${view.canRetry?`<button type="button" class="btn-action" onclick="requestNativeScan('${comp.shelf_id}')">Retry scan</button>`:''}
-              </div>
+            <div class="inv-bar" role="img" aria-label="${readinessText(barLabel)}">${bar}</div>
+            <p class="count-checked">${readinessText(presentation.checked)}${presentation.range?' · B1 hidden':''}</p>
+            ${cameraHealth.markup}
+            ${shortReason?`<p class="inv-reason" data-tone="${tone}">${readinessText(shortReason)}</p>`:''}
+            <div class="inv-card-footer">
+              ${view.canRetry?`<button type="button" class="btn-action inv-retry" onclick="requestNativeScan('${comp.shelf_id}')">Retry scan</button>`:''}
+              <button type="button" class="btn-action inv-details-btn" aria-haspopup="dialog" onclick="openInventoryDetails('${comp.shelf_id}')">View details</button>
             </div>
-          </div>
-        `;
-      }).join('');
+          </article>
+        `};
+      });
+      compartmentsGrid.innerHTML = cards.map(card => card.markup).join('');
       for (const node of compartmentsGrid.querySelectorAll?.('details[data-disclosure]') || []) node.open = openDetails.has(node.dataset.disclosure);
+      inventoryDetailsMarkup = Object.fromEntries(cards.map(card => [card.shelf, {title:`Compartment ${card.name}`, markup:card.detailsMarkup}]));
+      renderInventoryDetails();
+      if (summaryHost) {
+        // Verified boxes adds exact verified counts only; ranges and last-known counts are named, never added.
+        const verified = cards.filter(card => card.kind==='verified' || card.kind==='range');
+        const total = cards.filter(card => card.kind==='verified').reduce((sum, card) => sum + (Number.isInteger(card.qty) ? card.qty : 0), 0);
+        const excluded = cards.filter(card => card.kind==='range' || card.kind==='last-known').map(card => `${card.name} ${card.kind==='range'?'range':'last known'} ${card.value}`);
+        const attention = cards.filter(card => card.needsAttention);
+        const tile = (label, value, detail, tone) => `<article class="inv-summary-card" data-tone="${tone}"><span>${label}</span><strong>${readinessText(value)}</strong><small>${readinessText(detail)}</small></article>`;
+        const markup = tile('Verified compartments', `${verified.length}/${cards.length}`, verified.length ? verified.map(card => card.name).join(', ') : 'None yet', verified.length===cards.length?'good':'warn') +
+          tile('Verified boxes', total, excluded.length ? `Excludes ${excluded.map(text => text.split(' ')[0]).join(', ')} (not verified)` : 'Verified counts only', 'neutral') +
+          tile('Needs attention', attention.length, attention.length ? attention.map(card => card.name).join(', ') : 'None', attention.some(card => card.primary==='Needs Attention')?'bad':attention.length?'warn':'good');
+        if (summaryHost.innerHTML !== markup) summaryHost.innerHTML = markup;
+      }
+    }
+
+    // Details drawer: one dialog, filled from the latest card render (display only).
+    let inventoryDetailsMarkup = {}, inventoryDetailsShelf = null;
+    function renderInventoryDetails() {
+      const dialog = document.getElementById('inventoryDetailsDialog');
+      if (!dialog?.open || !inventoryDetailsShelf) return;
+      const entry = inventoryDetailsMarkup[inventoryDetailsShelf], body = document.getElementById('inventoryDetailsBody');
+      document.getElementById('inventoryDetailsTitle').textContent = entry ? entry.title : 'Compartment details';
+      const markup = entry ? entry.markup : '<p>No details available.</p>';
+      if (body.innerHTML !== markup) {
+        const diagnosticsOpen = body.dataset.shelf===inventoryDetailsShelf && body.querySelector('.inv-advanced')?.open;
+        body.innerHTML = markup;
+        body.dataset.shelf = inventoryDetailsShelf;
+        const diagnostics = body.querySelector('.inv-advanced');
+        if (diagnostics) diagnostics.open = diagnosticsOpen===true;
+      }
+    }
+    function openInventoryDetails(shelf) {
+      const dialog = document.getElementById('inventoryDetailsDialog');
+      if (!dialog) return;
+      inventoryDetailsShelf = shelf;
+      if (!dialog.open) dialog.showModal();
+      renderInventoryDetails();
     }
 
     function renderComparisonLogs() {} // Retained response adapter; Panel 3 is retired.
@@ -5759,11 +6218,14 @@ Runs automatically with the bridge, even with this page closed. "Tracker" is the
     }
     function renderDiagnosticConsensus(){
       const host=document.getElementById('diagnosticConsensusStatus');host.replaceChildren();host.className='cctv-consensus-status';
-      const add=(tag,text)=>{const node=document.createElement(tag);node.textContent=text;host.appendChild(node);return node;};
-      if(!threeCameraDashboard.running || !threeCameraDashboard.diagnosticOnly){add('p','Three-camera test stopped. No live test agreement is being evaluated.');return;}
+      const add=(tag,text,parent=host)=>{const node=document.createElement(tag);node.textContent=text;parent.appendChild(node);return node;};
+      const running=threeCameraDashboard.running && threeCameraDashboard.diagnosticOnly;
+      renderConsensusTestState(running);
+      if(!running){add('p','Three-camera test stopped. No live test agreement is being evaluated.').className='cctv-agree-idle';renderCctvFeedCards({},false);return;}
       const now=Date.now()/1000,{fresh,matched}=evaluateDiagnosticConsensus(diagnosticConsensusVotes,now);
       const healthy=[...threeCameraDashboard.contexts.values()].length===3 && [...threeCameraDashboard.contexts.values()].every(c=>threeCameraDashboard.healthy(c));
-      if(!healthy){diagnosticConsensusVotes={};diagnosticLastMatch=null;add('strong','Waiting for fresh inference from all three cameras.');}
+      let overall,tone,disagree=false;
+      if(!healthy){diagnosticConsensusVotes={};diagnosticLastMatch=null;overall='Waiting for fresh inference from all three cameras.';tone='waiting';}
       else{
         if(matched && (!diagnosticLastMatch || now-diagnosticLastMatch.at>=4)){
           const view=localIntentPresentation(fresh.CCTV_01);
@@ -5771,16 +6233,70 @@ Runs automatically with the bridge, even with this page closed. "Tracker" is the
           showToast(`TEST ONLY: All 3 matched · ${view.location} · ${view.action}`,'success');
           diagnosticConsensusVotes={};
         }
-        add('strong',matched?'TEST ONLY: All 3 cameras matched':`Waiting for agreement: ${Object.keys(fresh).length}/3 fresh observations`);
-        if(fresh.CCTV_01 && fresh.CCTV_02 && (fresh.CCTV_01.shelf_id!==fresh.CCTV_02.shelf_id || fresh.CCTV_01.expected_action!==fresh.CCTV_02.expected_action))add('p','Grid cameras disagree on compartment or action. Check calibration and the observed movement.');
+        disagree=!!(fresh.CCTV_01 && fresh.CCTV_02 && (fresh.CCTV_01.shelf_id!==fresh.CCTV_02.shelf_id || fresh.CCTV_01.expected_action!==fresh.CCTV_02.expected_action));
+        overall=matched?'TEST ONLY: All 3 cameras matched':`Waiting for agreement: ${Object.keys(fresh).length}/3 fresh observations`;
+        tone=matched?'matched':disagree?'failed':'waiting';
       }
+      const row=add('div','');row.className='cctv-agree-row';
+      add('strong',overall,row).className='cctv-agree-result is-'+tone;
+      // One chip per camera, from the same fresh observations the agreement check uses.
       for(const id of ['CCTV_01','CCTV_02','CCTV_03']){
         const c=threeCameraDashboard.contexts.get(id),vote=healthy?fresh[id]:null;
-        add('p',`${id}: ${c && threeCameraDashboard.healthy(c)?c.detectionStatus:'Waiting for fresh detection'} · ${vote?`${vote.shelf_id} / ${vote.expected_action || 'presence'} (${Math.max(0,now-vote.detected_at).toFixed(1)}s ago)`:'No fresh vote (expires after 4s)'}`);
+        const chip=add('span','',row);chip.className='cctv-agree-chip'+(vote?' is-fresh':'');
+        add('b',id.replace('_',' '),chip);
+        add('span',vote?(id==='CCTV_03'?'Presence seen':`${vote.shelf_id.replace('SHELF_R1_','')} · ${cctvActionText(vote.expected_action)}`):(c && threeCameraDashboard.healthy(c)?'Waiting':'No frames'),chip);
+        if(vote)add('small',`${Math.max(0,now-vote.detected_at).toFixed(1)} s`,chip);
       }
+      if(disagree)add('p','Grid cameras disagree on compartment or action. Check calibration and the observed movement.').className='cctv-agree-warning';
       if(diagnosticLastMatch && Date.now()/1000-diagnosticLastMatch.at<10)host.className+=' is-matched';
       if(diagnosticLastMatch)add('p',`Last TEST match: ${diagnosticLastMatch.location} · ${diagnosticLastMatch.action} · ALL 3 MATCHED · ${new Date(diagnosticLastMatch.at*1000).toLocaleTimeString()}`).className='cctv-consensus-match';
-      add('p','Diagnostic agreement only. No authoritative intent, ESP32 capture or inventory update was created.');
+      renderCctvFeedCards(healthy?fresh:{},true);
+    }
+    function cctvActionText(action){return action==='BORROW'?'Borrow':action==='RETURN'?'Return':action?String(action):'No action';}
+    function renderConsensusTestState(running){
+      const section=document.getElementById('cctvConsensusTest');if(section)section.className='cctv-consensus-test'+(running?' is-running':'');
+    }
+    // Reads the existing detection text ("SHELF_R1_C2: DWELLING (0.8s)" or an idle message); never infers anything new.
+    function cctvDetectionSummary(c){
+      const m=/^(?:SHELF_R1_(C\d)|RACK_ENTRY_ZONE): (\w+) \(([\d.]+)s\)$/.exec(c.detectionStatus || '');
+      if(m)return {text:m[2]==='INTENT_CONFIRMED'?'Dwell threshold reached':'Interaction in progress',where:m[1]?`Compartment ${m[1]}`:'Rack entry zone',seconds:Number(m[3])};
+      return {text:c.role==='SIDE_PRESENCE'?'No one in the entry zone':'No hand in a compartment',where:null,seconds:null};
+    }
+    function renderCctvFeedCards(fresh,running){
+      const host=document.getElementById('threeCameraCards');if(!host)return;
+      const esc=value=>String(value??'').replace(/[&<>"']/g,ch=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[ch]));
+      const roles={CCTV_01:'Shelf view · compartment and action',CCTV_02:'Shelf view · compartment and action',CCTV_03:'Side view · presence only'};
+      if(!threeCameraDashboard.contexts.size){
+        host.style.display='grid';
+        host.innerHTML=Object.entries(roles).map(([id,role])=>`<article class="cctv-feed-card is-placeholder"><div class="cctv-feed-top"><div class="cctv-feed-title"><strong>${id}</strong><span>${role}</span></div></div><div class="cctv-feed-empty">No frame captured yet</div><p class="cctv-feed-idle">Start the test to view this camera.</p></article>`).join('');
+        return;
+      }
+      for(const c of threeCameraDashboard.contexts.values()){
+        if(!c.head)continue;
+        const live=running && threeCameraDashboard.healthy(c),vote=fresh[c.id],seen=cctvDetectionSummary(c),side=c.role==='SIDE_PRESENCE';
+        const fact=(label,value,tone='')=>`<div><dt>${label}</dt><dd${tone?` data-tone="${tone}"`:''}>${esc(value)}</dd></div>`;
+        let markup;
+        if(!running)markup='<p class="cctv-feed-idle">Test stopped. This camera is not being checked.</p>';
+        else if(!live)markup=`<dl class="cctv-feed-facts">${fact('Camera','Waiting for frames','warn')}</dl>`;
+        else{
+          // Only fields that apply: CCTV_03 reports presence; grid cameras report compartment, action and dwell.
+          const seconds=seen.seconds!==null?seen.seconds:vote?vote.dwell_duration_seconds:null;
+          let facts=fact('Camera','Connected','good');
+          if(side)facts+=fact('Presence',vote?'Seen at the rack':seen.seconds!==null?seen.text:'No one in the entry zone',vote?'good':'');
+          else{
+            facts+=fact('Detection',seen.text);
+            const where=vote?vote.shelf_id.replace('SHELF_R1_','Compartment '):seen.where;
+            if(where)facts+=fact('Compartment',where);
+            if(vote)facts+=fact('Action',cctvActionText(vote.expected_action),'good');
+          }
+          if(Number.isFinite(seconds))facts+=fact('Dwell',`${seconds.toFixed(1)} s of 1.2 s`);
+          markup=`<dl class="cctv-feed-facts">${facts}</dl>`;
+        }
+        if(c.head.innerHTML!==markup)c.head.innerHTML=markup;
+        // A frame is labelled Live only while the test runs and this camera is fresh; otherwise it is the last captured frame.
+        if(c.frameBadge){const text=live?'Live':c.received||c.seq!==null?'Last captured frame':'No frame yet';if(c.frameBadge.textContent!==text)c.frameBadge.textContent=text;c.frameBadge.className='cctv-frame-badge'+(live?' is-live':'');}
+        if(c.card)c.card.className='cctv-feed-card'+(running?'':' is-stopped');
+      }
     }
     let roiDraft = [];
     let roiPointerEdit = null;
@@ -6476,7 +6992,6 @@ Runs automatically with the bridge, even with this page closed. "Tracker" is the
     // binding fails so Edit can still open that camera's registration to fix it.
     let cctvPickedId = null;
     function onCctvCameraPicked(cctvId) {
-      if (cctvId === 'ALL') return startConsensusTest();
       if (cctvConsensusTestOn) stopConsensusTest();
       const cam = cctvCamerasList.find(c => c.cctv_id === cctvId);
       if (!cam) {
@@ -6494,7 +7009,6 @@ Runs automatically with the bridge, even with this page closed. "Tracker" is the
     }
 
     function pickedCctvCamera() {
-      if (cctvConsensusTestOn) return null;
       const id = cctvPickedId || (activeCctvSourceUrl ? activeCctvId : null);
       return cctvCamerasList.find(c => c.cctv_id === id) || null;
     }
@@ -6515,19 +7029,13 @@ Runs automatically with the bridge, even with this page closed. "Tracker" is the
             : cctvConfigLoaded && !cctvCamerasList.length ? 'No CCTV cameras registered' : 'Choose a camera…';
           continue;
         }
-        if (option.value === 'ALL') {
-          const missing = ['CCTV_01', 'CCTV_02', 'CCTV_03'].filter(id => !cctvCamerasList.some(c => c.cctv_id === id));
-          option.disabled = missing.length > 0;
-          option.textContent = `All 3 cameras · consensus test${missing.length ? ` (needs ${missing.join(', ')})` : ''}`;
-          continue;
-        }
         const cam = cctvCamerasList.find(c => c.cctv_id === option.value);
         option.disabled = !cam;
         option.textContent = !cam ? `${option.value} (not registered)`
           : `${cam.cctv_id}${cam.camera_name ? ' · ' + cam.camera_name : ''}${cam.is_active === false ? ' (inactive)' : ''}${cam.rtsp_url ? '' : ' (no source)'}`;
       }
       const picked = pickedCctvCamera();
-      picker.value = cctvConsensusTestOn ? 'ALL' : picked ? picked.cctv_id : '';
+      picker.value = picked ? picked.cctv_id : '';
       const editBtn = document.getElementById('cctvEditSelectedBtn');
       if (editBtn) editBtn.disabled = !picked;
     }
@@ -6538,19 +7046,17 @@ Runs automatically with the bridge, even with this page closed. "Tracker" is the
       editCctvCamera(encodeURIComponent(JSON.stringify({ cctv_id: cam.cctv_id })));
     }
 
-    // "All 3 cameras" option: TEST-ONLY three-feed consensus check on the existing diagnostic-only runner
+    // CCTV setup: TEST-ONLY three-feed consensus check on the existing diagnostic-only runner
     // (threeCameraDashboard with diagnosticOnly, which refuses every POST). Never creates votes, captures or inventory.
     let cctvConsensusTestOn = false;
     function setConsensusTestView(on) {
       cctvConsensusTestOn = on;
-      const single = document.getElementById('cctvSingleView'), test = document.getElementById('cctvConsensusTest');
-      if (single) single.hidden = on;
-      if (test) test.hidden = !on;
-      for (const id of ['cctvPoseToggleBtn', 'cctvCalibrateRoiBtn']) {
-        const button = document.getElementById(id);
-        if (button) button.style.display = on ? 'none' : '';
-      }
-      syncCctvCameraPicker();
+      const start = document.getElementById('cctvConsensusStartBtn');
+      const stop = document.getElementById('cctvConsensusStopBtn');
+      if (start) start.textContent = on ? 'Restart test' : 'Start test';
+      if (stop) stop.disabled = !on;
+      if (start) start.hidden = on;
+      if (stop) stop.hidden = !on;
     }
     function savedCalibrationMatches(cam) {
       try {
@@ -6572,6 +7078,7 @@ Runs automatically with the bridge, even with this page closed. "Tracker" is the
         if (uncalibrated.length) showToast(`${uncalibrated.join(', ')}: no saved regions for the current camera address in this browser, so default regions are used. Calibrate first for a meaningful test.`, 'warning');
       } catch (error) {
         threeCameraDashboard.stop();
+        setConsensusTestView(false);
         renderDiagnosticConsensus();
         showToast(`Consensus test could not start: ${error.message}`, 'error');
       }
@@ -6580,6 +7087,7 @@ Runs automatically with the bridge, even with this page closed. "Tracker" is the
       clearInterval(diagnosticConsensusTimer); diagnosticConsensusTimer = null;
       if (threeCameraDashboard.running || threeCameraDashboard.diagnosticOnly) threeCameraDashboard.stop();
       setConsensusTestView(false);
+      renderDiagnosticConsensus();
     }
 
     // Toolbar Calibrate ROI: binds the picked camera first (as calibrateCctvRoi always did), or exits calibration.
@@ -7146,6 +7654,144 @@ Runs automatically with the bridge, even with this page closed. "Tracker" is the
   </script>
   <script src="/esp32_camera_manager.js"></script>
   <script>
+    // Settings tabs and status summaries: presentation only. They read state the existing checks already hold
+    // (bridge status, probe results, shelf telemetry) and never fetch, poll, write or start anything.
+    const SETTINGS_TABS=['system','models','calibration','esp32'];
+    function selectSettingsTab(name,{focus=false}={}){
+      if(!SETTINGS_TABS.includes(name))name='system';
+      for(const tab of document.querySelectorAll('[data-settings-tab]')){
+        const on=tab.dataset.settingsTab===name;
+        tab.setAttribute('aria-selected',String(on));tab.tabIndex=on?0:-1;
+        if(on && focus)tab.focus();
+      }
+      for(const panel of document.querySelectorAll('[data-settings-panel]'))panel.hidden=panel.dataset.settingsPanel!==name;
+      try{sessionStorage.setItem('smart_storage_settings_tab',name);}catch(_){}
+    }
+    function confirmBridgeRestart(){
+      return window.confirm('Restart the bridge?\n\nCurrent counts are cleared from memory and every shelf starts a fresh scan. Uses the Windows launcher on this PC.');
+    }
+    function setSettingsSummary(key,value,detail,tone){
+      const card=document.querySelector(`[data-summary="${key}"]`);if(!card)return;
+      card.querySelector('[data-summary-value]').textContent=value;
+      card.querySelector('[data-summary-detail]').textContent=detail;
+      card.dataset.tone=tone;
+    }
+    function bridgeModelVersion(role){
+      const hash=bridgeStatus.online?bridgeStatus.model_versions?.[role]?.weights_sha256:null;
+      return typeof hash==='string' && /^[a-f0-9]{64}$/i.test(hash)?hash:null;
+    }
+    function renderSettingsSummary(){
+      const bridgeText=document.getElementById('bridgeStatusText')?.textContent || '';
+      const reached=bridgeText==='Bridge connected' || bridgeStatus.online;
+      setSettingsSummary('bridge',reached?'Connected':bridgeText==='Bridge offline'?'Not reachable':'Not checked',getBridgeUrl(),reached?'good':bridgeText==='Bridge offline'?'bad':'unknown');
+      const front=bridgeModelVersion('Front'),back=bridgeModelVersion('Back');
+      if(!bridgeStatus.online)setSettingsSummary('models','Unknown','Bridge not reachable','unknown');
+      else if(front && back)setSettingsSummary('models','Ready','Front and Back loaded on the bridge','good');
+      else setSettingsSummary('models','Not ready',`${[!front && 'Front',!back && 'Back'].filter(Boolean).join(' and ')} not loaded on the bridge`,'bad');
+      const cctv=document.getElementById('bridgeCctvBadge');
+      const cctvText=(cctv?.textContent || '').replace(/^Bridge CCTV:\s*/,'');
+      const cctvTone=/badge-online/.test(cctv?.className || '')?'good':/badge-(offline|removed)/.test(cctv?.className || '')?'bad':'unknown';
+      setSettingsSummary('cctv',cctvText ? cctvText.charAt(0).toUpperCase()+cctvText.slice(1) : 'Unknown','Processing on the bridge',cctvTone);
+      const progress=document.getElementById('cctvCalibrationProgress')?.textContent || 'Unknown';
+      const bar=document.getElementById('cctvCalibrationProgressBar');
+      setSettingsSummary('calibration',progress,document.getElementById('cctvCalibrationGuidance')?.textContent || '',
+        bar && Number(bar.value)>=Number(bar.max)?'good':/Checking/.test(progress)?'unknown':'warn');
+      renderSettingsModelCards(front,back);
+    }
+    function renderSettingsModelCards(front,back){
+      const browserText=document.getElementById('connectionModelsStatusText')?.textContent || '';
+      for(const card of document.querySelectorAll('[data-model-role]')){
+        const role=card.dataset.modelRole,hash=role==='Front'?front:back;
+        const browserModel=role==='Front'?window.tmFrontModel:window.tmBackModel;
+        const state=card.querySelector('[data-model-state]');
+        state.textContent=!bridgeStatus.online?'Unknown':hash?'Loaded on bridge':'Not loaded on bridge';
+        state.className='badge '+(!bridgeStatus.online?'badge-nochange':hash?'badge-online':'badge-offline');
+        card.querySelector('[data-model-version]').textContent=!bridgeStatus.online?'Unknown (bridge offline)':hash?hash.slice(0,12):'Not loaded';
+        let classes=null;try{classes=browserModel?.getClassLabels?.().length ?? null;}catch(_){}
+        card.querySelector('[data-model-classes]').textContent=classes!==null?`${classes} (loaded in browser)`:`${DUAL_CAM_LABELS[role].length} required`;
+        card.querySelector('[data-model-browser]').textContent=browserModel?'Loaded':/Loading/i.test(browserText)?'Loading…':'Not loaded';
+        const source=bridgeStatus.online?bridgeStatus.model_sources?.[role]:null;
+        card.querySelector('[data-model-technical]').textContent=`Bridge weights SHA-256: ${hash || 'not available'}. `+
+          `Update source: ${typeof source==='string'?source:'not reported'}. Required classes: ${DUAL_CAM_LABELS[role].join(', ')}.`;
+      }
+      const ready=document.getElementById('tmStatusBadge');
+      if(ready){
+        ready.className='badge '+(!bridgeStatus.online?'badge-nochange':front && back?'badge-online':'badge-offline');
+        ready.querySelector('[data-model-ready-text]').textContent=!bridgeStatus.online?'Models: unknown':front && back?'Models ready':'Models not ready';
+      }
+    }
+    // HTTP reachability comes only from Check camera connections; picture and MQTT come from shelf telemetry.
+    function esp32HttpState(deviceId){
+      const result=typeof esp32ProbeResults!=='undefined'?esp32ProbeResults.get(deviceId):null;
+      if(!result)return {text:'Not checked',tone:'unknown'};
+      return {ONLINE:{text:'Reachable',tone:'good'},OFFLINE:{text:'No response',tone:'bad'},MISMATCH:{text:'Identity mismatch',tone:'bad'}}[result.status] || {text:'Not checked',tone:'unknown'};
+    }
+    function renderEsp32ShelfPicker(){
+      const picker=document.getElementById('esp32ShelfPicker'),select=document.getElementById('refShelfSelect');
+      if(!picker || !select)return;
+      const escape=value=>String(value??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+      const online=bridgeStatus.online===true;
+      const row=(label,state)=>`<span class="esp32-shelf-row"><span>${label}</span><b data-tone="${state.tone}">${escape(state.text)}</b></span>`;
+      const markup=ALL_SHELF_IDS.map((shelf,index)=>{
+        const comp=(compartmentsData || []).find(c=>c.shelf_id===shelf) || {};
+        const picture=!online || typeof comp.http_capture_recent!=='boolean'?{text:'Unknown',tone:'unknown'}:comp.http_capture_recent?{text:'Recent',tone:'good'}:{text:'Not recent',tone:'warn'};
+        const mqttCount=Number(comp.mqtt_cameras_online);
+        const mqtt=!online || comp.mqtt_cameras_online==null || !Number.isFinite(mqttCount)?{text:'Unknown',tone:'unknown'}:{text:`${mqttCount}/2 heartbeats`,tone:mqttCount===2?'good':'warn'};
+        const selected=select.value===shelf;
+        return `<button type="button" class="esp32-shelf-card" data-shelf="${shelf}" aria-pressed="${selected}" onclick="pickEsp32Shelf('${shelf}')">
+          <span class="esp32-shelf-name">Compartment C${index+1}</span>
+          ${row('Back connection',esp32HttpState(`ESP32_R1_C${index+1}_CAM1`))}${row('Front connection',esp32HttpState(`ESP32_R1_C${index+1}_CAM2`))}
+          ${row('Picture',picture)}${row('MQTT',mqtt)}</button>`;
+      }).join('');
+      if(picker.innerHTML!==markup)picker.innerHTML=markup;
+      renderEsp32SlotStrip();
+    }
+    function pickEsp32Shelf(shelf){
+      const select=document.getElementById('refShelfSelect');
+      if(!select || select.value===shelf)return;
+      select.value=shelf;onTargetShelfChange();renderEsp32ShelfPicker();
+    }
+    // Shows the latest automatic observation exactly: 1 occupied, 0 empty, null (hidden) or missing stays Unknown.
+    function renderEsp32SlotStrip(){
+      const strip=document.getElementById('esp32SlotStrip'),select=document.getElementById('refShelfSelect');
+      if(!strip || !select)return;
+      const comp=(compartmentsData || []).find(c=>c.shelf_id===select.value) || {};
+      const slots=bridgeStatus.online && Array.isArray(comp.latest_observation?.slots) && comp.latest_observation.slots.length===5?comp.latest_observation.slots:null;
+      const cell=(name,i)=>{const v=slots?slots[i]:null;const state=v===1?'occupied':v===0?'empty':'unknown';
+        return `<li data-slot-state="${state}"><b>${name}</b><span>${state==='occupied'?'Occupied':state==='empty'?'Empty':'Unknown'}</span></li>`;};
+      const markup=`<p class="esp32-slot-title">Slots from the latest automatic scan${slots?'':' (not available yet)'}</p><ul class="esp32-slot-list">${['F1','M1','M2','B1','B2'].map(cell).join('')}</ul>`;
+      if(strip.innerHTML!==markup)strip.innerHTML=markup;
+    }
+    (function initSettingsView(){
+      const tabs=document.querySelector('.settings-tabs');
+      tabs?.addEventListener('click',event=>{const tab=event.target.closest?.('[data-settings-tab]');if(tab)selectSettingsTab(tab.dataset.settingsTab);});
+      tabs?.addEventListener('keydown',event=>{
+        const current=SETTINGS_TABS.indexOf(document.activeElement?.dataset?.settingsTab);if(current<0)return;
+        const step={ArrowRight:1,ArrowLeft:-1}[event.key];
+        const next=event.key==='Home'?0:event.key==='End'?SETTINGS_TABS.length-1:step?(current+step+SETTINGS_TABS.length)%SETTINGS_TABS.length:null;
+        if(next===null)return;event.preventDefault();selectSettingsTab(SETTINGS_TABS[next],{focus:true});
+      });
+      let initial=null;try{initial=sessionStorage.getItem('smart_storage_settings_tab');}catch(_){}
+      if(new URLSearchParams(location.search).get('calibrate')==='1')initial='calibration';
+      if(location.hash==='#all-cameras')initial='esp32';
+      selectSettingsTab(initial || 'system');
+      // Starting the browser pose test opens its readings.
+      document.getElementById('cctvPoseToggleBtn')?.addEventListener('click',()=>{const d=document.getElementById('cctvPoseDiagnostics');if(d)d.open=true;});
+      // One observer for the page's lifetime; tab switches never add more.
+      let queued=false;
+      const refresh=()=>{if(queued)return;queued=true;requestAnimationFrame(()=>{queued=false;renderSettingsSummary();renderEsp32ShelfPicker();});};
+      if(typeof MutationObserver==='function'){
+        const observer=new MutationObserver(refresh);
+        for(const id of ['bridgeStatusText','bridgeCctvBadge','cctvCalibrationProgress','cctvCalibrationGuidance','connectionModelsStatusText','tmLoadedModelVersions','previewProcessorBanner','compartmentsGrid','esp32CameraManagerGrid','probeAllNodesBtn']){
+          const node=document.getElementById(id);if(node)observer.observe(node,{childList:true,subtree:true,characterData:true,attributes:true,attributeFilter:['class']});
+        }
+      }
+      document.getElementById('refShelfSelect')?.addEventListener('change',refresh);
+      renderDiagnosticConsensus();
+      refresh();
+    })();
+  </script>
+  <script>
     // Initialization
     if (tmModelUrlInput) {
       const savedTmUrl = localStorage.getItem('smart_storage_tm_front_model_url') || DEFAULT_TM_MODEL_URL;
@@ -7193,10 +7839,11 @@ Runs automatically with the bridge, even with this page closed. "Tracker" is the
       const payload = event.data;
       if (!payload || payload.type !== 'smart-storage:navigate') return;
       const nextPage = payload.page;
-      if (nextPage !== 'dashboard' && nextPage !== 'cctv') return;
+      if (nextPage !== 'dashboard' && nextPage !== 'cctv' && nextPage !== 'settings') return;
       const prevPage = document.documentElement.dataset.dashboardPage;
+      if (prevPage === 'cctv' && nextPage !== 'cctv' && cctvConsensusTestOn) stopConsensusTest();
       document.documentElement.dataset.dashboardPage = nextPage;
-      const title = nextPage === 'cctv' ? 'CCTV setup' : 'Inventory';
+      const title = DASHBOARD_PAGE_TITLES[nextPage];
       const titleEl = document.getElementById('dashboardPageTitle');
       if (titleEl) titleEl.textContent = title;
       document.title = `${title} · Smart Storage`;

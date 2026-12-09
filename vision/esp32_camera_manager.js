@@ -101,7 +101,8 @@ function renderEsp32CameraManager(){
     const captured=Number.isFinite(cached?.timestamp)?new Date(cached.timestamp*1000):null;
     const timestamp=captured?(captured.toDateString()===new Date().toDateString()?captured.toLocaleTimeString([],{hour:'2-digit',minute:'2-digit'}):captured.toLocaleString()):'';
     const probe=esp32ProbeResults.get(slot.device_id),live=valid && probe?.ip===slot.ip_address?probe:null;
-    const status=live?.status || (valid?slot.row?.status:null);
+    // Connection comes only from a probe; the saved row's default status is not evidence (shows Not checked).
+    const status=live?.status;
     const connection={ONLINE:'Online',OFFLINE:'Offline',MISMATCH:'Identity mismatch'}[String(status||'').toUpperCase()] || 'Not checked';
     return `<article class="camera-overview-card"><h4>${slot.role} &middot; <span class="camera-hw-id">${slot.label}</span></h4>
       <p class="camera-connection" data-state="${escape(connection)}">${escape(connection)}${live?.checkedAt?`<small>Checked ${escape(new Date(live.checkedAt).toLocaleTimeString([],{hour:'2-digit',minute:'2-digit',second:'2-digit'}))}</small>`:''}</p>

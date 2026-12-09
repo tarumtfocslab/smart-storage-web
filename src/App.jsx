@@ -49,7 +49,7 @@ export default function App() {
   // Both stay mounted once opened, so switching never reloads either one.
   const [system, setSystem] = useState('rfid'); // 'rfid' | 'vision'
   const [visionOpened, setVisionOpened] = useState(false);
-  const [visionPage, setVisionPage] = useState('dashboard'); // 'dashboard' | 'cctv'
+  const [visionPage, setVisionPage] = useState('dashboard'); // 'dashboard' | 'cctv' | 'settings'
   const vision = useVisionBridgeStatus(system === 'vision');
   // App-level polling makes quantity notifications available on every RFID Hub tab.
   const handleVerificationAlert = useCallback((result) => {
