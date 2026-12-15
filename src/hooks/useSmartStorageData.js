@@ -94,8 +94,32 @@ export function useSmartStorageData(onNewPendingDevice) {
     return { error };
   };
 
+  const deleteLocation = async (location_id) => {
+    const { error: unlinkError } = await supabase
+      .from('rfid_tag')
+      .update({ location_id: null, box_label: null })
+      .eq('location_id', location_id);
+    if (unlinkError) return { error: unlinkError };
+
+    const { error } = await supabase
+      .from('storage_location')
+      .delete()
+      .eq('location_id', location_id);
+    if (!error) await refreshAll();
+    return { error };
+  };
+
   const addItem = async (payload) => {
     const { error } = await supabase.from('item').insert([payload]);
+    if (!error) await refreshAll();
+    return { error };
+  };
+
+  const updateItem = async (item_id, updates) => {
+    const { error } = await supabase
+      .from('item')
+      .update(updates)
+      .eq('item_id', item_id);
     if (!error) await refreshAll();
     return { error };
   };
@@ -159,8 +183,10 @@ export function useSmartStorageData(onNewPendingDevice) {
     realtimeConnected,
     refreshAll,
     addLocation,
+    deleteLocation,
     updateLocationName,
     addItem,
+    updateItem,
     deleteItem,
     bindRfidTag,
     setDeviceValidity,

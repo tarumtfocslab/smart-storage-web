@@ -342,7 +342,6 @@ export default function App() {
     return matchedIds;
   }, [store.locations]);
 
-  // Activity Ledger distinct options & filtered records
   const activityEventTypes = useMemo(() => {
     return [...new Set(store.transactions.map((tx) => tx.event_type).filter(Boolean))].sort();
   }, [store.transactions]);
@@ -675,16 +674,41 @@ export default function App() {
       confirmButtonText: 'Yes, Delete Location',
     });
 
-    if (result.isConfirmed) {
-      const { error } = store.deleteLocation
-        ? await store.deleteLocation(loc.location_id)
-        : { error: { message: 'deleteLocation not implemented in store' } };
+    if (!result.isConfirmed) return;
+
+    if (store.deleteLocation) {
+      const { error } = await store.deleteLocation(loc.location_id);
       if (error) {
         Swal.fire('Error', error.message, 'error');
-      } else {
-        Toast.fire({ icon: 'success', title: 'Location deleted successfully' });
+        return;
       }
+    } else {
+      if (assignedTags.length > 0) {
+        const { error: unlinkError } = await supabase
+          .from('rfid_tag')
+          .update({ location_id: null, box_label: null })
+          .eq('location_id', loc.location_id);
+        if (unlinkError) {
+          Swal.fire('Unlink Failed', unlinkError.message, 'error');
+          return;
+        }
+      }
+
+      const { error: deleteError } = await supabase
+        .from('storage_location')
+        .delete()
+        .eq('location_id', loc.location_id);
+      if (deleteError) {
+        Swal.fire('Error', deleteError.message, 'error');
+        return;
+      }
+      if (store.refreshAll) await store.refreshAll();
     }
+
+    if (inspectedRack?.location_id === loc.location_id) {
+      setInspectedRack(null);
+    }
+    Toast.fire({ icon: 'success', title: 'Location deleted successfully' });
   };
 
   const handleModalSubmit = async (e) => {
@@ -1474,7 +1498,6 @@ export default function App() {
                       )}
                     </div>
 
-                    {/* Filter Bar */}
                     <div className="row g-2 mb-3 p-3 rounded-4 bg-light border">
                       <div className="col-md-4">
                         <label className="form-label small fw-semibold text-muted mb-1">Search Tag, Product, or Box</label>
