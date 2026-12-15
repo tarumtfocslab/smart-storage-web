@@ -5642,7 +5642,9 @@ Runs automatically with the bridge, even with this page closed. "Tracker" is the
         else if (kind==='none' && /Starting|Scanning|Waiting/i.test(String(view.state||''))) [primary,tone] = ['Counting…','unknown'];
         else if (kind==='none' && !view.state) [primary,tone] = ['Unknown','unknown'];
         else [primary,tone] = ['Needs Verification','warn'];
-        const shortReason = kind==='verified' || kind==='range' ? (paused ? firstSentence(pausedReason) : '') : firstSentence(fullReason);
+        // The CCTV live-video wait is not shown on the card; it stays under Actions paused in View details.
+        const cardReason = text => /^Waiting for live video/i.test(text) ? '' : text;
+        const shortReason = cardReason(kind==='verified' || kind==='range' ? (paused ? firstSentence(pausedReason) : '') : firstSentence(fullReason));
         // Slot states only from the verified baseline; anything unverified or hidden stays Unknown.
         const slots = (kind==='verified' || kind==='range') && Array.isArray(runtime.baseline?.slots) && runtime.baseline.slots.length===5 ? runtime.baseline.slots : null;
         const slotState = i => { const v = slots ? slots[i] : null; return v===1 ? 'occupied' : v===0 ? 'empty' : 'unknown'; };
